@@ -67,6 +67,7 @@ export interface ConvocatoriaDetalle {
 }
 
 export interface ConvocatoriaActiva {
+  refAnio?: number | string | null;
   idConvocatoria: number;
   desConvocatoria: string;
   fecInicio: string;

@@ -27,18 +27,7 @@ export function construirEncabezadoConvocatoriaActiva(convocatoria?: Convocatori
 }
 
 export function construirSubtituloConvocatoriaActiva(convocatoria: ConvocatoriaActiva): string {
-  const anioInicio = obtenerAnio(convocatoria.stpFechaInicioRegistro);
-  const anioFin = obtenerAnio(convocatoria.stpFechaFinRegistro);
-
-  if (!anioInicio && !anioFin) {
-    return '';
-  }
-
-  if (!anioInicio || !anioFin || anioInicio === anioFin) {
-    return `Reclutamiento IMSS ${anioInicio ?? anioFin}`;
-  }
-
-  return `Reclutamiento IMSS ${anioInicio}-${anioFin}`;
+  return convocatoria.refAnio == null || convocatoria.refAnio === '' ? '' : `Reclutamiento IMSS ${convocatoria.refAnio}`;
 }
 
 export function perfilesConvocatoriaToCatalogo(perfiles: ConvocatoriaPerfil[] = []): CatPerfil[] {
@@ -73,18 +62,4 @@ export function filtrarSubperfilesPorPerfil(subperfiles: CatSubperfil[], idPerfi
   }
 
   return subperfiles.filter(subperfil => subperfil.idPerfil === Number(idPerfil));
-}
-
-function obtenerAnio(fecha?: string | null): number | null {
-  if (!fecha) {
-    return null;
-  }
-
-  const anio = fecha.match(/^(\d{4})/)?.[1];
-  if (anio) {
-    return Number(anio);
-  }
-
-  const fechaParseada = new Date(fecha);
-  return Number.isNaN(fechaParseada.getTime()) ? null : fechaParseada.getFullYear();
 }
