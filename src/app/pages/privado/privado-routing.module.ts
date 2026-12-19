@@ -3,7 +3,8 @@ import { RouterModule, Routes } from '@angular/router';
 import { InicioComponent } from '@privado/inicio/inicio.component';
 import { PrivadoComponent } from '@pages/privado/privado.component';
 import { inicioResolver } from '../../core/resolvers/inicio.resolver';
-import { ofertaLaboralResolver } from '../../core/resolvers/oferta-laboral.resolver';
+// E04.02: conservar resolver de oferta fuera del registro.
+// import { ofertaLaboralResolver } from '../../core/resolvers/oferta-laboral.resolver';
 import { VerificacionDocumentosComponent } from './pages/verificacion-documentos/verificacion-documentos.component';
 import { DocumentacionComponent } from './pages/verificacion-documentos/components/documentacion/documentacion.component';
 import { NAV } from '@utils/url-global';
@@ -11,7 +12,7 @@ import { medicoGuard } from '@guards/medico.guard';
 import { validadorGuard } from '@guards/validador.guard';
 import { documentacionAspiranteResolver } from '../../core/resolvers/documentacion-aspirante.resolver';
 import { verficacionDocsResolver } from '../../core/resolvers/verificacion-docs.resolver';
-import { OfertaLaboralComponent } from './pages/oferta-laboral/oferta-laboral.component';
+// import { OfertaLaboralComponent } from './pages/oferta-laboral/oferta-laboral.component';
 import { AsignacionPlazasComponent } from '@privado/asignacion-plazas/asignacion-plazas.component';
 import { ReporteAsignacionComponent } from './pages/asignacion-plazas/components/reporte-asignacion/reporte-asignacion.component';
 
@@ -23,6 +24,8 @@ import {
   TableroInformacionAsistenciaComponent
 } from '@privado/tablero-informacion-asistencia/tablero-informacion-asistencia.component';
 import {AsignacionMesaComponent} from './pages/asignacion-mesa/asignacion-mesa/asignacion-mesa.component';
+import { AsignacionCitasComponent } from './pages/asignacion-citas/asignacion-citas.component';
+import { citasLayoutGuard } from '@guards/citas-layout.guard';
 import {PropuestaSindicalComponent} from '@privado/propuesta-sindical/propuesta-sindical.component';
 import {CargaCalificacionesComponent} from '@privado/carga-calificaciones/carga-calificaciones.component';
 import {
@@ -58,7 +61,7 @@ const routes: Routes = [{
       component: InicioComponent,
       resolve: {
         respuesta: inicioResolver,
-        respuesta_oferta: ofertaLaboralResolver,
+        // respuesta_oferta: ofertaLaboralResolver, // E04.02: no bloquear registro con oferta.
       },
       canActivate: [medicoGuard]
     },
@@ -106,6 +109,7 @@ const routes: Routes = [{
         respuesta: documentacionAspiranteResolver,
       }
     },
+    /* E04.02: ruta de oferta del aspirante conservada, sin acceso por URL directa.
     {
       path: NAV.ofertaLaboral,
       component: OfertaLaboralComponent,
@@ -113,6 +117,7 @@ const routes: Routes = [{
         respuesta_oferta: ofertaLaboralResolver
       }
     },
+    */
     {
       path: NAV.asignacion,
       component: AsignacionPlazasComponent,
@@ -125,20 +130,22 @@ const routes: Routes = [{
       path: NAV.reporteAsignacion,
       component: ReporteAsignacionComponent,
     },
-    {
-      path: NAV.cargaCalificaciones,
-      component: CargaCalificacionesComponent,
-      resolve: {
-        respuesta: CargaCalificacionesResolver
-      }
-    },
-    {
-      path: NAV.cargaMedicosSustitutos,
-      component: CargaMedicosSustitutosComponent,
-      resolve: {
-        respuesta: CargaMedicosSustitutosResolver
-      }
-    },
+    // E02: ruta omitida, codigo conservado.
+//     {
+//       path: NAV.cargaCalificaciones,
+//       component: CargaCalificacionesComponent,
+//       resolve: {
+//         respuesta: CargaCalificacionesResolver
+//       }
+//     },
+    // E02: ruta omitida, codigo conservado.
+//     {
+//       path: NAV.cargaMedicosSustitutos,
+//       component: CargaMedicosSustitutosComponent,
+//       resolve: {
+//         respuesta: CargaMedicosSustitutosResolver
+//       }
+//     },
     {
       path: NAV.cargaPlaza,
       component: CargaPlazaComponent,
@@ -158,14 +165,21 @@ const routes: Routes = [{
         catalogos: tableroInformacionResolver
       }
     },
+    // E02: ruta omitida, codigo conservado.
+//     {
+//       path: NAV.asignacionMesa,
+//       component: AsignacionMesaComponent,
+//     },
     {
       path: NAV.asignacionMesa,
-      component: AsignacionMesaComponent,
+      component: AsignacionCitasComponent,
+      canActivate: [citasLayoutGuard],
     },
-    {
-      path: NAV.propuestaSindical,
-      component: PropuestaSindicalComponent,
-    },
+    // E02: ruta omitida, codigo conservado.
+//     {
+//       path: NAV.propuestaSindical,
+//       component: PropuestaSindicalComponent,
+//     },
     {
       path: NAV.gestionConvocatoria,
       component: GestionConvocatoriasComponent,

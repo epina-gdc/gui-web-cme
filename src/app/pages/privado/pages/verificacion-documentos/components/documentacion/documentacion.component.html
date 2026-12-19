@@ -20,7 +20,8 @@
       <p-tab [value]="1" (click)="tab = 1" class="w-auto">
         <div class="header-tab-documentacion">
           <i class="cme-deals me-3" style="color: #000000; font-size: 1.4rem"></i>
-          <p>Documentos por especialidad</p>
+          <!-- E05.02: Documentos por especialidad -->
+          <p>Documentación académica</p>
         </div>
       </p-tab>
       <!--
@@ -29,6 +30,7 @@
 
         @if ([3, 6].includes(detalleAspirante.datosPersonales.perfil.idPerfil)) {
       -->
+      <!-- E05.02: cursos omitidos, implementación conservada.
       @if (indPerfilInterno == 0) {
         <p-tab [value]="2" (click)="tab = 2" class="w-auto">
           <div class="header-tab-documentacion">
@@ -37,12 +39,13 @@
           </div>
         </p-tab>
       }
+      -->
     </p-tablist>
   </p-tabs>
 </div>
 
 @if (!isMobileView) {
-  <p-card class="mx-2 empty-border" [header]="'Documentación personal'">
+  <p-card class="mx-2 empty-border" [header]="tab === 0 ? 'Documentación personal' : 'Documentación académica'">
 
     @switch (tab) {
       @case (0) {
@@ -55,9 +58,9 @@
                                [estatusId]="estatus"
                                (actualizarRegistro)="actualizarInformacionDocumentos()"/>
       }
-      @case (2) {
+      <!-- E05.02: @case (2) {
         <app-constancias-cursos [docsConstancias]="detalleAspirante.documentosConstancias"/>
-      }
+      } -->
     }
 
   </p-card>
@@ -73,9 +76,9 @@
                              [estatusId]="estatus"
                              (actualizarRegistro)="actualizarInformacionDocumentos()"/>
     }
-    @case (2) {
+    <!-- E05.02: @case (2) {
       <app-constancias-cursos [docsConstancias]="detalleAspirante.documentosConstancias"/>
-    }
+    } -->
   }
 }
 

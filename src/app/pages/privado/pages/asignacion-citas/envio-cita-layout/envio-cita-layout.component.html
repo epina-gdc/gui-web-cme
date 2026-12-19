@@ -1,0 +1,155 @@
+<p-confirmDialog [style]="{width:'50vw'}" styleClass="custom-confirm-dialog" />
+<!-- Réplica visual del envío anterior; el componente médico se conserva sin activar. -->
+<p-card class="empty-border">
+  <div class="grid">
+    <div class="col-12 lg:col-4"><form [formGroup]="form"><div class="field">
+      <label class="field-label" for="convocatoria-envio">Convocatoria</label>
+      <p-select id="convocatoria-envio" [options]="options" formControlName="convocatoria" optionLabel="label" optionValue="value" placeholder="Selecciona una convocatoria" class="w-full" />
+    </div></form></div>
+    <div class="col-12"><label class="field-label text-lg font-semibold">Aspirantes</label>
+      <div class="grid mt-1">
+        <div class="col-12"><div class="card-med total border-round-2xl p-3"><div class="flex flex-column">
+          <label class="card-label">Total de aspirantes</label><div class="card-num">{{ resumen()?.totalAspirantes ?? 0 }}</div>
+        </div></div></div>
+      </div>
+    </div>
+    @if (form.controls.convocatoria.value && !resumen()?.cargaVigente) { <p class="col-12" role="status">Primero carga un layout de citas válido para esta convocatoria.</p> }
+  </div>
+</p-card>
+<div class="mt-4">
+    <p-card class="empty-border">
+        <div class="grid">
+
+            <div class="col-12 grid align-content-center">
+                <div class="col-fixed" style="width:45px">
+
+                    @if(!resumen() || porcentajeAvance() == 0){
+                    <div class="container-wave">
+                        <span class="dot"></span>
+                    </div>
+
+                    }@else if(envioCompleto()){
+                    <p-avatar class="av full" shape="circle">
+                        <span class="dot"></span>
+                        <i class="pi pi-check" [style]="{color: 'white' ,'font-size': '2rem', 'font-weight': '600'}"></i>
+                    </p-avatar>
+
+                    }@else{
+                    <div class="container-wave">
+                        <div class="circle delay1"></div>
+                        <div class="circle delay2"></div>
+                        <span class="dot"></span>
+                    </div>
+                    }
+
+                </div>
+                <div class="col">
+                    <span class="text-3xl font-bold">{{porcentajeAvance() }} % </span>
+                    @if(envioCompleto()){
+                    <span class="text-lg">Completado</span>
+                    }
+                    <p-progressBar [value]="porcentajeAvance()" class="pgB">
+                        <ng-template pTemplate="content">
+                        </ng-template>
+                    </p-progressBar>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="grid">
+                    <div class="col-12 lg:col-6 p-2">
+                        <div class="grid p-2 m-2">
+                            <div class="col-fixed ">
+                                <p-avatar class="av-card" shape="circle">
+                                    <span class="dot"></span>
+                                    <i class="cme-citas"
+                                        [style]="{color: 'white' ,'font-size': '1.7rem', 'font-weight': '200'}"></i>
+                                </p-avatar>
+                            </div>
+                            <div class="col p-2 text-left">
+                                <span class="font-semibold text-3xl">Última fecha de envío</span>
+                            </div>
+                            <div class="col-fixed grid card-fec-h border-round-2xl " style="width:177px">
+                                <div class="col-fixed flex flex-column">
+                                    <span class="font-normal text-base">Fecha inicio</span>
+                                    <span class="font-semibold text-xl">{{fechaEnvio('inicio', 'dd-MM-yyyy')}}</span>
+                                </div>
+                                <div class="col-fixed flex flex-column">
+                                    <span class="font-normal text-base"> Hora</span>
+                                    <span class="font-semibold text-xl">{{fechaEnvio('inicio', 'HH:mm:ss')}} </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid p2 m-2">
+                            <div class="card-t-c border-round-2xl p-3 w-full">
+
+                                <div class="col-12 font-bold text-lg">
+                                    <span>Total de citas enviadas</span>
+                                </div>
+                                <hr class="c-hr">
+                                <div class="col-12">
+                                    <span class="cant">{{resumen()?.enviadas ?? 0}}</span>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div class="col-12 lg:col-6 p-2">
+                        <div class="grid p-2 m-2">
+                            <div class="col-fixed grid card-fec-h border-round-2xl " style="width:177px">
+                                <div class="col-fixed flex flex-column">
+                                    <span class="font-normal text-base">Fecha fin</span>
+                                    <span class="font-semibold text-xl">{{fechaEnvio('fin', 'dd-MM-yyyy')}}</span>
+                                </div>
+                                <div class="col-fixed flex flex-column">
+                                    <span class="font-normal text-base"> Hora</span>
+                                    <span class="font-semibold text-xl">{{fechaEnvio('fin', 'HH:mm:ss')}}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="col">
+
+                            </div>
+
+                            <div class="col-fixed ">
+                                <p-button label="Enviar citas" (onClick)="confirmarEnvio()"
+                                    [disabled]="!puedeEnviar()"></p-button>
+                            </div>
+                        </div>
+                        <div class="grid p2 m-2">
+                            <div class="card-t-c border-round-2xl p-3 w-full">
+                                <div class="col-12 font-bold text-lg">
+                                    <span>Total de citas enviadas con error</span>
+                                </div>
+                                <hr class="c-hr">
+                                <div class="col-12">
+                                    <span class="cant">{{(resumen()?.fallidas ?? 0) + (resumen()?.inciertas ?? 0)}}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </p-card>
+</div>
+<div class="mt-3" role="status">
+  @if (resumen()?.enProceso) { <p>En proceso / reservadas: {{ resumen()?.enProceso }}</p> }
+  @if (resumen()?.fallidas) { <p>Hay citas fallidas. Puedes reintentar las pendientes y fallidas.</p> }
+  @if (resumen()?.inciertas) { <p>Hay resultados inciertos que requieren revisión. No se reenvían automáticamente.</p> }
+  @if (porcentajeAvance() === 100 && !envioCompleto()) { <p>Proceso terminado con incidencias.</p> }
+</div>
+<div class="mt-4"><p-card class="empty-border" header="Proceso de envío de citas"><div class="shadow-1 border-round-2xl p-2"><ul class="list-disc pl-5 space-y-2 text-base">
+<li>La fecha, mesa, turno y horario de cada aspirante se toman del layout de citas vigente.</li>
+<li>Sólo se envían citas a aspirantes con registro finalizado y valoración documental favorable.</li>
+<li>El proceso es asíncrono; el porcentaje y los contadores se actualizan automáticamente.</li>
+<li>Los reintentos incluyen pendientes y fallidas; las aceptadas no se reenvían.</li>
+</ul></div></p-card></div>
+  <p-card header="Historial de intentos" class="mt-3">
+    <p-table [value]="resumen()?.intentos ?? []" [paginator]="true" [rows]="10">
+      <ng-template #header><tr><th>Cita</th><th>Intento</th><th>Destinatario</th><th>Estado</th><th>Inicio</th><th>Fin</th><th>Resultado</th></tr></ng-template>
+      <ng-template #body let-i><tr><td>{{ i.idCita }}</td><td>{{ i.numero }}</td><td>{{ i.destinatario }}</td><td>{{ i.estado }}</td><td>{{ i.inicio | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ i.fin | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ i.resultado }}</td></tr></ng-template>
+      <ng-template #emptymessage><tr><td colspan="7">Sin intentos de envío.</td></tr></ng-template>
+    </p-table>
+  </p-card>

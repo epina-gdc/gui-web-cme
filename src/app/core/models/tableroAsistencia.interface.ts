@@ -9,8 +9,9 @@ export interface TableroAsistenciaInterface {
 export interface ContadoresGenerales {
   descripcion: string,
   total: string,
-  conteoInterno: string,
-  conteoExterno: string
+  perfiles?: {idPerfil: number, descripcion: string, total: string}[],
+  conteoInterno: string | null,
+  conteoExterno: string | null
 }
 
 

@@ -67,7 +67,7 @@ export class ReporteAsignacionComponent extends GeneralComponent implements OnIn
     cveEspecialidad: [null],
     idConvocatoria: [null, Validators.required],
     numPlaza: ['', [Validators.maxLength(7), Validators.pattern(/^\d{0,7}$/)]],
-    matriculaFolio: ['', [Validators.maxLength(10), Validators.pattern(/^[a-zA-Z0-9]{0,10}$/)]],
+    matriculaFolio: ['', [Validators.maxLength(10), Validators.pattern(/^[0-9]{0,10}$/)]],
     fechaInicio: [null, Validators.required],
     fechaFin: [null, Validators.required],
   });
@@ -224,7 +224,7 @@ export class ReporteAsignacionComponent extends GeneralComponent implements OnIn
   }
 
   obtenerMatriculaFolio(registro: ReporteAsignacionRegistro): string {
-    return this.obtenerValor(registro.matriculaFolio, registro.matricula, registro.folio);
+    return this.obtenerValor(registro.matricula);
   }
 
   obtenerNombre(registro: ReporteAsignacionRegistro): string {

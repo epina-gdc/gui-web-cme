@@ -34,6 +34,10 @@
               <h4 class="modal-titulo-tarjeta">Información personal</h4>
             </div>
             <div class="flex justify-content-between valores-modal">
+              <p class="seccion-detalle-oferta-laboral">Matrícula:</p>
+              <p class="modal-prev-value">{{ matricula }}</p>
+            </div>
+            <div class="flex justify-content-between valores-modal">
               <p class="seccion-detalle-oferta-laboral">RFC:</p>
               <p class="modal-prev-value">
                 @if (datosGenerales.datosPersonales && datosGenerales.datosPersonales.refRfc) {
@@ -273,6 +277,7 @@
               </p>
             </div>
           </div>
+          <!-- E04.02: zona de interés omitida de la vista previa.
           @for (zona of datosGenerales.zonasInteresLaboral; track zona.idOoad) {
             <div
               class="flex flex-column margen_seccion"
@@ -300,6 +305,7 @@
               </div>
             </div>
           }
+          -->
         </div>
       </div>
     </p-tabpanel>
@@ -320,11 +326,12 @@
                   font-size: 1.8rem;
                 "
               ></i>
-              <h4 class="modal-titulo-tarjeta">Documentos Obligatorios</h4>
+              <h4 class="modal-titulo-tarjeta">Documentos personales</h4>
             </div>
             <div class="flex justify-content-between valores-modal">
               <p class="seccion-detalle-oferta-laboral">
-                Identificación Oficial (INE)
+                <!-- E04.03: etiqueta anterior Identificación Oficial (INE) -->
+                {{ nombresDocumentosPersonales[0] }}
               </p>
               @if (guid_obligatorio_1) {
                 <div
@@ -339,7 +346,8 @@
             </div>
             <div class="flex justify-content-between valores-modal">
               <p class="seccion-detalle-oferta-laboral">
-                Título Medicina General
+                <!-- E04.03: etiqueta anterior Título Medicina General -->
+                {{ nombresDocumentosPersonales[1] }}
               </p>
               @if (guid_obligatorio_2) {
                 <div
@@ -354,7 +362,8 @@
             </div>
             <div class="flex justify-content-between valores-modal">
               <p class="seccion-detalle-oferta-laboral">
-                Cédula profesional médica
+                <!-- E04.03: etiqueta anterior Cédula profesional médica -->
+                {{ nombresDocumentosPersonales[2] }}
               </p>
               @if (guid_obligatorio_3) {
                 <div
@@ -384,6 +393,7 @@
                   font-size: 1.8rem;
                 "
               ></i>
+<!-- E04.08: lista médica anterior sustituida por grupo y especialidad única.
               <h4 class="modal-titulo-tarjeta">
                 Documentos de Especialidad y/o Subespecialidad
               </h4>
@@ -405,6 +415,46 @@
                 </div>
               </div>
             }
+-->
+              <h4 class="modal-titulo-tarjeta">Documentación académica</h4>
+            </div>
+            <div class="flex justify-content-between valores-modal">
+              <p class="seccion-detalle-oferta-laboral">Grupo académico:</p>
+              <p class="modal-prev-value">{{ documentacionAcademica.grupoAcademico?.descripcion || '-' }}</p>
+            </div>
+            <div class="flex justify-content-between valores-modal">
+              <p class="seccion-detalle-oferta-laboral">Especialidad:</p>
+              <p class="modal-prev-value">
+                @if (documentacionAcademica.especialidad; as especialidad) {
+                  {{ especialidad.cveEspecialidad }} - {{ especialidad.desEspecialidad }}
+                } @else {
+                  -
+                }
+              </p>
+            </div>
+            @for (documento of documentacionAcademica.documentos; track documento.idTipoDocumentoEspecialidad) {
+              <div class="flex justify-content-between valores-modal">
+                <p class="seccion-detalle-oferta-laboral">
+                  {{ documento.descripcion }}
+                  @if (documento.obligatorio === 1) {
+                    <span>(Obligatorio)</span>
+                  }
+                </p>
+                @if (documento.refGuid) {
+                  <div class="modal-prev-value cursor-pointer" (click)="mostrarDocumento(documento.refGuid)">
+                    <span class="link">Archivo.pdf</span>
+                  </div>
+                } @else {
+                  <div class="modal-prev-value">Sin documento</div>
+                }
+              </div>
+              @if (documento.desInstitucionEgreso) {
+                <div class="flex justify-content-between valores-modal">
+                  <p class="seccion-detalle-oferta-laboral">Institución educativa de egreso:</p>
+                  <p class="modal-prev-value">{{ documento.desInstitucionEgreso }}</p>
+                </div>
+              }
+            }
           </div>
         </div>
       </div>
@@ -417,7 +467,10 @@
           @if ([3, 6].includes(userData?.idPerfil ?? 0)) {
         -->
         @let indPerfilInterno = $any(datosGenerales).indPerfilInterno ?? $any(datosGenerales).IND_PERFIL_INTERNO ?? $any(datosGenerales).datosPersonales?.indPerfilInterno ?? $any(datosGenerales).datosPersonales?.IND_PERFIL_INTERNO ?? $any(datosGenerales).datosPersonales?.perfil?.indPerfilInterno ?? $any(datosGenerales).datosPersonales?.perfil?.IND_PERFIL_INTERNO;
-        @if (indPerfilInterno == 0) {
+        <!-- Otros datos para ambos perfiles; antes @if (indPerfilInterno == 0). -->
+        @if (indPerfilInterno == 0 || indPerfilInterno == 1) {
+<!-- E04.07: cursos omitidos de vista previa. -->
+<!--
           <div class="col-12 md:col-6">
             <div
               class="flex flex-column margen_seccion"
@@ -489,6 +542,8 @@
               }
             </div>
           </div>
+
+-->
           <div class="col-12 md:col-6">
             <div
               class="flex flex-column margen_seccion"
@@ -514,6 +569,8 @@
                   <span class="modal-prev-value">No</span>
                 }
               </div>
+<!-- E04.07: sustituto08 omitido de vista previa. -->
+<!--
               <div class="flex justify-content-between valores-modal">
                 <p class="seccion-detalle-oferta-laboral">
                   ¿Eres sustituto 08 IMSS?
@@ -524,6 +581,9 @@
                   <span class="modal-prev-value">No</span>
                 }
               </div>
+
+-->
+<!-- E04.07: OOAD dependiente de sustituto08.
               <div class="flex justify-content-between valores-modal">
                 <p class="seccion-detalle-oferta-laboral">
                   OOAD
@@ -534,6 +594,7 @@
                   <span class="modal-prev-value">-</span>
                 }
               </div>
+-->
               <div class="flex justify-content-between valores-modal">
                 <p class="seccion-detalle-oferta-laboral">Horario laboral</p>
                 @if (datosEmpleo.refJornadaInicio && datosEmpleo.refJornadaFin) {

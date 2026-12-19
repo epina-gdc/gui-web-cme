@@ -10,7 +10,7 @@ import {Tab, TabList, Tabs} from 'primeng/tabs';
 @Component({
   selector: 'app-gestion-convocatorias',
   imports: [
-    AsignacionSustitucionComponent,
+    // E02: AsignacionSustitucionComponent,
     ConfiguracionRegistroComponent,
     Tab,
     TabList,

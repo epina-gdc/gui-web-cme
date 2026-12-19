@@ -15,7 +15,8 @@ import {
 import { HttpRespuesta } from '@models/http-respuesta.interface';
 import { Observable, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
-import { environment } from '@env/environment.development';
+import { environment } from '@env/environment';
+import { GrupoAcademico, DocumentoAcademico, DocumentoPersonal, FiltroEspecialidadEnfermeria, EspecialidadPermitida, EspecialidadEnfermeria } from '@models/catalogos-enfermeria.interface';
 import { AlertService } from '@services/alert.service';
 import { Convocatoria, ConvocatoriaActiva } from '@models/convocatoria.interface';
 import { Especialidades } from '@models/especialidad';
@@ -30,6 +31,32 @@ import { UnidadPlazaCatalogo } from '@models/plaza-catalogos.interface';
   providedIn: 'root'
 })
 export class CatalogosGeneralesService {
+  getDocumentosPersonales(): Observable<HttpRespuesta<DocumentoPersonal[]>> {
+    return this.http.get<HttpRespuesta<DocumentoPersonal[]>>(`${this.serverEndPointURLCatalogos}/documentoobligatorio`, {headers: this.header});
+  }
+  // E02: environment se sustituye por development mediante angular.json.
+  getGruposAcademicos(): Observable<HttpRespuesta<GrupoAcademico[]>> {
+    return this.http.get<HttpRespuesta<GrupoAcademico[]>>(`${environment.api.apiCatalogos}/enfermeria/grupos-academicos`);
+  }
+
+  getDocumentosAcademicos(idGrupo: number): Observable<HttpRespuesta<DocumentoAcademico[]>> {
+    return this.http.get<HttpRespuesta<DocumentoAcademico[]>>(`${environment.api.apiCatalogos}/enfermeria/grupos-academicos/${idGrupo}/documentos`);
+  }
+
+  getEspecialidadesEnfermeria(): Observable<HttpRespuesta<EspecialidadEnfermeria[]>> {
+    return this.http.get<HttpRespuesta<EspecialidadEnfermeria[]>>(`${environment.api.apiCatalogos}/enfermeria/especialidades`);
+  }
+
+  getEspecialidadesPermitidas(filtro: FiltroEspecialidadEnfermeria): Observable<HttpRespuesta<EspecialidadPermitida[]>> {
+    // Son claves de texto: no convertir contratación, marca o AR a números.
+    return this.http.get<HttpRespuesta<EspecialidadPermitida[]>>(`${environment.api.apiCatalogos}/enfermeria/especialidades-permitidas`, {
+      params: { ...filtro }
+    });
+  }
+  getEspecialidadesFiltradas(filtro: FiltroEspecialidadEnfermeria): Observable<HttpRespuesta<EspecialidadEnfermeria[]>> {
+    return this.http.get<HttpRespuesta<EspecialidadEnfermeria[]>>(`${environment.api.apiCatalogos}/enfermeria/especialidades-filtradas`,
+      {params: {...filtro}});
+  }
   private readonly VERSION_API: string = '/v1/';
   private readonly serverEndPointURLCatalogos = `${environment.api.apiCatalogos + this.VERSION_API + 'catalogos'}`;
   private readonly serverEndPointURLCatalogos1 = `${environment.api.apiConvocatoria + '/catalogos'}`;

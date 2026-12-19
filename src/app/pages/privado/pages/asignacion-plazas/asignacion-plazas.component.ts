@@ -1,7 +1,8 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { PlazaOrdinariaComponent } from '@privado/asignacion-plazas/components/plaza-ordinaria/plaza-ordinaria.component';
-import { CoplamarComponent } from '@privado/asignacion-plazas/components/coplamar/coplamar.component';
-import { AsignacionSustitucionComponent } from '@privado/asignacion-plazas/components/asignacion-sustitucion/asignacion-sustitucion.component';
+// Enfermería: componentes conservados, únicamente se asignan plazas ordinarias.
+// import { CoplamarComponent } from '@privado/asignacion-plazas/components/coplamar/coplamar.component';
+// import { AsignacionSustitucionComponent } from '@privado/asignacion-plazas/components/asignacion-sustitucion/asignacion-sustitucion.component';
 import { InfoAspiranteComponent } from './components/info-aspirante/info-aspirante.component';
 import { TabsModule } from 'primeng/tabs';
 import { CommonModule } from '@angular/common';
@@ -25,8 +26,8 @@ import { HttpRespuesta } from '@models/http-respuesta.interface';
   imports: [
     TabsModule,
     PlazaOrdinariaComponent,
-    CoplamarComponent,
-    AsignacionSustitucionComponent,
+    // CoplamarComponent,
+    // AsignacionSustitucionComponent,
     InfoAspiranteComponent,
     CommonModule,
     ReactiveFormsModule,
@@ -112,7 +113,7 @@ export class AsignacionPlazasComponent implements OnInit, OnDestroy {
       },
       error: (error) => {
         //console.log(error);
-        this.alertaService.error('No se encontró matrícula/folio.');
+        this.alertaService.error('No se encontró matrícula.');
         this.exist = false;
         this.tieneAsignacion = false;
       }
@@ -140,11 +141,13 @@ export class AsignacionPlazasComponent implements OnInit, OnDestroy {
   }
 
   get mostrarCambioRama(): boolean {
-    return !this.esConvocatoriaMinidraft;
+    // return !this.esConvocatoriaMinidraft;
+    return false; // Enfermería: sólo asignación ordinaria y rechazo de oferta.
   }
 
   get mostrarTabAsignacionSustitucion(): boolean {
-    return !this.esConvocatoriaMinidraft || !this.esPerfilInternoAspirante;
+    // return !this.esConvocatoriaMinidraft || !this.esPerfilInternoAspirante;
+    return false;
   }
 
   private obtenerConvocatoriaActiva(): void {
@@ -208,7 +211,8 @@ export class AsignacionPlazasComponent implements OnInit, OnDestroy {
   }
 
   private ajustarTabVisible(): void {
-    if (!this.mostrarTabAsignacionSustitucion && this.tab === this.TAB_ASIGNACION_SUSTITUCION) {
+    // if (!this.mostrarTabAsignacionSustitucion && this.tab === this.TAB_ASIGNACION_SUSTITUCION) {
+    if (this.tab !== this.TAB_PLAZAS_ORDINARIAS) {
       this.tab = this.TAB_PLAZAS_ORDINARIAS;
     }
   }

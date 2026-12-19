@@ -22,10 +22,10 @@
       </div>
       <div class="lg:col-3 col-12">
         <div class="flex justify-content-between">
-          <label class="field-label" for="matricula">Matrícula/Folio</label>
+          <label class="field-label" for="matricula">Matrícula</label>
         </div>
         <input pInputText class="w-full" type="text" id="matricula"
-               placeholder="Ingresa matrícula/folio"
+               placeholder="Ingresa matrícula"
                formControlName="matricula"
         />
       </div>
@@ -58,7 +58,7 @@
   <ng-template #header>
     <tr>
       <th scope="col" pResizableColumn>Nombre</th>
-      <th scope="col" pResizableColumn>Matrícula/Folio</th>
+      <th scope="col" pResizableColumn>Matrícula</th>
       <th scope="col" pResizableColumn>Correo</th>
       <th scope="col" pResizableColumn>Especialidad</th>
       <th scope="col" pResizableColumn>Estatus</th>
@@ -78,7 +78,7 @@
   <ng-template #body let-usuarioDocumentos>
     <tr>
       <td>{{ usuarioDocumentos.nombreCompleto }}</td>
-      <td>{{ usuarioDocumentos.matriculaFolio }}</td>
+      <td>{{ usuarioDocumentos.matricula }}</td>
       <td>{{ usuarioDocumentos.correo }}</td>
       <td>{{ usuarioDocumentos.especialidad }}</td>
       <td>

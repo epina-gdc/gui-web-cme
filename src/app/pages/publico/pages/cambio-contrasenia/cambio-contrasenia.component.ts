@@ -47,9 +47,9 @@ export class CambioContraseniaComponent {
   crearRegistroForm(): FormGroup {
     return this.fb.group({
       nuevaContrasena: ['', [Validators.required, Validators.minLength(8),
-        Validators.maxLength(16), Validators.pattern(this.REGEX_PASS)]],
+        Validators.maxLength(12), Validators.pattern(this.REGEX_PASS)]],
       confirmarContrasena: ['', [Validators.required, Validators.minLength(8),
-        Validators.maxLength(16), Validators.pattern(this.REGEX_PASS)]]
+        Validators.maxLength(12), Validators.pattern(this.REGEX_PASS)]]
     });
   }
 
@@ -61,18 +61,26 @@ export class CambioContraseniaComponent {
     }
     const solicitud: CambioContrasenia = this.crearSolicitudCambioPass();
     const token = this.route.snapshot.queryParams['token'];
+    if (!token) {
+      this.solicitarNuevoCodigo = true;
+      this.alertaService.error(this.mensajes.MSG063);
+      return;
+    }
     this.authService.cambiarPass(solicitud, token).subscribe({
         next: (response) => {
           if(response.exito){
               this.manejarCambioPassCorrecto()
           } else {
-            this.alertaService.error(response.mensaje)
+            this.alertaService.error(response.mensaje);
+            if (response.mensaje?.toLowerCase().includes('token') || response.mensaje === this.mensajes.MSG063) {
+              this.solicitarNuevoCodigo = true;
+            }
           }
 
         },
         error: (error) => {
           console.log(error);
-          this.manejarValidarCodigoError(error.error)
+          this.manejarValidarCodigoError(error.error ?? {})
         }
       }
     );
@@ -87,7 +95,7 @@ export class CambioContraseniaComponent {
   manejarCambioPassCorrecto(): void {
     this.alertaService.exito(this.mensajes.MSG062);
     setTimeout(() => {
-      void this.router.navigate(['/iniciar-sesion']);
+      void this.router.navigate(['/publico/inicio-sesion']);
     }, 2000)
   }
 

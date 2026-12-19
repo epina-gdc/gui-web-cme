@@ -7,7 +7,7 @@
   <header class="buscador-background flex justify-content-center align-items-center">
     <form [formGroup]="form" class="p-fluid" (ngSubmit)="onBuscar()">
       <div>
-        <h2 class="titulo-asignaciones">Búsqueda por matrícula/folio</h2>
+        <h2 class="titulo-asignaciones">Búsqueda por matrícula</h2>
         <div class="search_form">
           <div class="md:col-4 col-12 flex align-content-center flex-1 gap-3 pt-4">
             <input
@@ -16,7 +16,7 @@
               type="text"
               id="folio"
               maxlength="10"
-              placeholder="Ingrese su matrícula/folio"
+              placeholder="Ingrese su matrícula"
               formControlName="folio"
               (input)="normalizarFolio()" />
             <p-button type="button" variant="outlined" label="Limpiar" (onClick)="onLimpiar()" [disabled]="isSearching || isSaving" />
@@ -60,7 +60,7 @@
 
             <div class="grid datos-aspirante">
               <div class="col-12 md:col-2">
-                <div class="info-label">Matrícula/folio</div>
+                <div class="info-label">Matrícula</div>
                 <div class="info-value">{{ aspirante.matricula }}</div>
               </div>
 

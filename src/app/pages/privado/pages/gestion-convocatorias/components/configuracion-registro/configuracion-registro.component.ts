@@ -98,11 +98,11 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
       horaInicioRegistro: [null],
       fechaFinRegistro: [null],
       horaFinRegistro: [null],
-      perfiles: [[]],
-      subperfiles: [[]],
+      perfiles: [[], [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
+      subperfiles: [[], [Validators.required, Validators.minLength(2), Validators.maxLength(2)]],
       refUrlTableroOferta: [null],
       indHabilitaRegistro: [this.ESTATUS_ACTIVO],
-      indPermisoSustitucion: [this.ESTATUS_ACTIVO],
+      indPermisoSustitucion: [0],
     }, {validators: this.validarRangosFechas()});
   }
 
@@ -122,7 +122,7 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
     });
 
     this.formConfiguracion.controls['perfiles'].valueChanges.subscribe(value => {
-      this.onPerfilesChange(this.normalizarIds(value));
+      // E02: this.onPerfilesChange(this.normalizarIds(value));
     });
   }
 
@@ -209,7 +209,7 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
       subperfiles: [],
       refUrlTableroOferta: null,
       indHabilitaRegistro: this.ESTATUS_ACTIVO,
-      indPermisoSustitucion: this.ESTATUS_ACTIVO,
+      indPermisoSustitucion: 0,
     }, {emitEvent});
     this.formConfiguracion.markAsPristine();
     this.formConfiguracion.markAsUntouched();
@@ -259,7 +259,8 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
     this.modoAltaNuevaConvocatoria = false;
     this.formConfiguracion.controls['convocatoria'].enable({emitEvent: false});
     this.selectedConvocatoriaId = detalle.idConvocatoria ?? this.selectedConvocatoriaId;
-    this.agregarPerfilesSeleccionados(detalle.perfiles ?? []);
+    // E02: no reintroducir perfiles medicos desde detalle historico.
+    // this.agregarPerfilesSeleccionados(detalle.perfiles ?? []);
 
     const perfilesSeleccionados = (detalle.perfiles ?? []).map(perfil => perfil.idPerfil);
     const subperfilesSeleccionados = (detalle.subperfiles ?? []).map(subperfil => subperfil.idSubperfil);
@@ -280,15 +281,18 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
       subperfiles: [],
       refUrlTableroOferta: detalle.refUrlTableroOferta ?? null,
       indHabilitaRegistro: detalle.indHabilitaRegistro ?? this.ESTATUS_ACTIVO,
-      indPermisoSustitucion: detalle.indPermisoSustitucion ?? this.ESTATUS_ACTIVO,
+      indPermisoSustitucion: 0,
     }, {emitEvent: false});
 
-    this.cargarSubperfilesPorPerfiles(perfilesSeleccionados, detalle.subperfiles ?? [], () => {
-      this.formConfiguracion.controls['subperfiles'].setValue(subperfilesSeleccionados, {emitEvent: false});
-      this.formConfiguracion.updateValueAndValidity();
-      this.formConfiguracion.markAsPristine();
-      this.formConfiguracion.markAsUntouched();
-    });
+    // E02: no consultar ni restaurar subperfiles heredados.
+    //     this.cargarSubperfilesPorPerfiles(perfilesSeleccionados, detalle.subperfiles ?? [], () => {
+    //       this.formConfiguracion.controls['subperfiles'].setValue(subperfilesSeleccionados, {emitEvent: false});
+    //       this.formConfiguracion.updateValueAndValidity();
+    //       this.formConfiguracion.markAsPristine();
+    //       this.formConfiguracion.markAsUntouched();
+    //     });
+    this.formConfiguracion.updateValueAndValidity();
+
   }
 
   private onPerfilesChange(idPerfiles: number[]): void {
@@ -378,11 +382,11 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
       idTipoConvocatoria: Number(value.idTipoConvocatoria),
       refUrlTableroOferta: value.refUrlTableroOferta ?? null,
       indHabilitaRegistro: Number(value.indHabilitaRegistro ?? this.ESTATUS_ACTIVO),
-      indPermisoSustitucion: Number(value.indPermisoSustitucion ?? this.ESTATUS_ACTIVO),
+      indPermisoSustitucion: 0,
       fechaInicioRegistro,
       fechaFinRegistro,
       perfiles: this.normalizarIds(value.perfiles).map(idPerfil => ({idPerfil})),
-      subperfiles: this.normalizarIds(value.subperfiles).map(idSubperfil => ({idSubperfil})),
+      subperfiles: [],
     };
   }
 
@@ -415,7 +419,7 @@ export class ConfiguracionRegistroComponent extends GeneralComponent implements 
   }
 
   private tiposConvocatoriaToTipoDropdown(items: CatTipoConvocatoria[]): TipoDropdown[] {
-    return items.map(item => ({
+    return items.filter(item => item.desTipoConvocatoria === 'DRAFT').map(item => ({
       value: item.idTipoConvocatoria,
       label: item.desTipoConvocatoria
     }));

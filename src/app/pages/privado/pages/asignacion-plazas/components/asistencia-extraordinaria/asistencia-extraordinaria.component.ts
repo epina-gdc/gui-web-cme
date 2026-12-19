@@ -82,7 +82,7 @@ export class AsistenciaExtraordinariaComponent extends GeneralComponent {
     }
 
     get etiquetaIdentificador(): string {
-        return this.esModalidadExterna ? 'Folio' : 'Matrícula';
+        return 'Matrícula';
     }
 
     get identificadorAspirante(): string {
@@ -90,16 +90,15 @@ export class AsistenciaExtraordinariaComponent extends GeneralComponent {
             return '';
         }
 
-        return this.esModalidadExterna
-            ? this.aspirante.folio ?? this.aspirante.matricula ?? ''
-            : this.aspirante.matricula ?? '';
+        // E03.07: modalidad externa conservada; identificación sólo por matrícula.
+        return this.aspirante.matricula ?? '';
     }
 
     // búsqueda
     search() {
 
         if (!this.searchQuery) {
-            this._alertServices.error("Requiere una matricula o folio");
+            this._alertServices.error("Requiere una matrícula");
             return
         };
 

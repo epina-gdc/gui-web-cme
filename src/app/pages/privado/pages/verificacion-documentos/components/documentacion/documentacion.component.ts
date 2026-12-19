@@ -1,4 +1,4 @@
-import {ConstanciasCursosComponent} from './../constancias-cursos/constancias-cursos.component';
+// E05.02: import {ConstanciasCursosComponent} from './../constancias-cursos/constancias-cursos.component';
 import {Component, HostListener, inject} from '@angular/core';
 import {CardModule} from 'primeng/card';
 import {TabsModule} from 'primeng/tabs';
@@ -14,7 +14,7 @@ import {NgClass} from '@angular/common';
 @Component({
   selector: 'app-documentacion',
   imports: [CardModule, TabsModule,
-    DocsObligatoriosComponent, DocsEspecialidadComponent, ConstanciasCursosComponent,
+    DocsObligatoriosComponent, DocsEspecialidadComponent, /* E05.02: ConstanciasCursosComponent, */
     CardInfoComponent, NgClass],
   templateUrl: './documentacion.component.html',
   styleUrl: './documentacion.component.scss'

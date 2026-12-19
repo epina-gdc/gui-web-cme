@@ -229,7 +229,8 @@ export class CrearCuentaComponent extends GeneralComponent implements OnInit {
     }
 
     this.habilitarRegistro();
-    this.lstPerfil = perfilesConvocatoriaToCatalogo(convocatoria.perfiles ?? []);
+    this.lstPerfil = perfilesConvocatoriaToCatalogo(convocatoria.perfiles ?? [])
+      .filter(perfil => this.esPerfilInterno(perfil));
     this.lstSubperfilesConvocatoria = subperfilesConvocatoriaToCatalogo(convocatoria.subperfiles ?? []);
     this.lstModalidad = [];
 

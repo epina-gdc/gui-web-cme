@@ -1,0 +1,242 @@
+// ============================================
+// VARIABLES
+// ============================================
+$color-primary: #0043CE;
+$color-success: #198038;
+$color-secondary: #65A0E0;
+$color-bg-light: #EAF2FB;
+$color-progress-bg: #E0E0E0;
+
+$size-avatar: 36px;
+$size-avatar-card: 32px;
+$size-dot: 10px;
+$progress-height: 8px;
+
+// ============================================
+// HOST
+// ============================================
+:host {
+  display: block;
+}
+
+// ============================================
+// AVATAR
+// ============================================
+::ng-deep .av {
+  height: $size-avatar;
+  width: $size-avatar;
+
+  &.full {
+    background-color: $color-success !important;
+    border: none;
+    color: white;
+  }
+}
+
+// ============================================
+// PROGRESS BAR
+// ============================================
+::ng-deep .pgB {
+  display: block !important;
+
+  .p-progressbar {
+    height: $progress-height;
+    background-color: $color-progress-bg;
+
+    &-value {
+      background-color: $color-success;
+    }
+  }
+}
+
+// ============================================
+// AVATAR CARD
+// ============================================
+::ng-deep .av-card {
+  height: $size-avatar-card;
+  width: $size-avatar-card;
+  background-color: $color-secondary;
+}
+
+// ============================================
+// CARD STYLES
+// ============================================
+.card-fec-h,
+.card-t-c {
+  background-color: $color-bg-light;
+}
+
+.card-t-c {
+  .c-hr {
+    border-width: 2px;
+    border-color: $color-secondary;
+    margin: 0;
+  }
+
+  .cant {
+    font-weight: 600;
+    font-size: 40px;
+  }
+}
+
+// ============================================
+// WAVE ANIMATION CONTAINER
+// ============================================
+.container-wave {
+  position: relative;
+  display: block;
+  width: $size-avatar;
+  height: $size-avatar;
+  border-radius: 50%;
+  border: solid 2px $color-primary;
+
+  .dot {
+    height: $size-dot;
+    width: $size-dot;
+    background-color: $color-primary;
+    border-radius: 50%;
+    display: inline-block;
+    z-index: 100;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .circle {
+    display: block;
+    height: $size-avatar;
+    width: $size-avatar;
+    border-radius: 50%;
+    background: $color-primary;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+
+  .delay1 {
+    animation: waves 2.5s linear 0.1s infinite;
+    z-index: 1;
+  }
+
+  .delay2 {
+    animation: waves 2.5s linear 0.7s infinite;
+    z-index: 1;
+  }
+}
+
+// ============================================
+// KEYFRAMES
+// ============================================
+@keyframes waves {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 1;
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+:host {
+  display: block;
+}
+
+$card-min-height: 132px;
+$border-width: 0px;
+$box-shadow-selected: -1px 4px 4px 0px;
+
+$color-becados: #155DFC;
+$color-residentes: #0AD50A;
+$color-externos: #E10000;
+$color-sustitutos: #7A00E6;
+$color-text: #45556C;
+$color-text-secondary: #62748E;
+$color-total-num: #314158;
+
+$alpha-semi: 0.45;
+$alpha-shadow-selected: 0.6;
+
+$bg-becados-semi: rgba(239, 246, 255, $alpha-semi);
+$bg-becados-solid: #EFF6FF;
+$bg-residentes-semi: rgba(243, 255, 238, $alpha-semi);
+$bg-residentes-solid: #F3FFEE;
+$bg-externos-semi: rgba(255, 235, 235, $alpha-semi);
+$bg-externos-solid: #FFEBEB;
+$bg-sustitutos-semi: rgba(246, 237, 255, $alpha-semi);
+$bg-sustitutos-solid: #F6EDFF;
+$bg-total: #F5F7FF;
+
+.card-med {
+  min-height: $card-min-height;
+  cursor: pointer;
+
+  .p-button-label-ir,
+  .pi::before {
+    font-size: 16px !important;
+    color: $color-text-secondary;
+  }
+
+  .card-label {
+    font-size: 18px;
+    font-weight: 400;
+  }
+
+  .card-num {
+    font-size: 40px;
+    font-weight: 600;
+  }
+}
+
+@mixin tipo-medico($color, $bg-semi, $bg-solid, $text-color) {
+  background-color: $bg-semi;
+
+  .card-label {
+    color: $text-color;
+  }
+
+  .card-num {
+    color: $color;
+  }
+
+  &.completed {
+    background-color: $bg-solid;
+  }
+
+  &.select {
+    border: solid $border-width $color;
+    box-shadow: $box-shadow-selected rgba($color, $alpha-shadow-selected);
+  }
+}
+
+.card-med.becados {
+  @include tipo-medico($color-becados, $bg-becados-semi, $bg-becados-solid, $color-text);
+}
+
+.card-med.residentes {
+  @include tipo-medico($color-residentes, $bg-residentes-semi, $bg-residentes-solid, #456C4A);
+}
+
+.card-med.externos {
+  @include tipo-medico($color-externos, $bg-externos-semi, $bg-externos-solid, $color-text);
+}
+
+.card-med.sustitutos {
+  @include tipo-medico($color-sustitutos, $bg-sustitutos-semi, $bg-sustitutos-solid, #4A3A66);
+}
+
+.card-med.total {
+  background-color: $bg-total;
+  cursor: auto;
+
+  .card-label {
+    color: $color-text;
+  }
+
+  .card-num {
+    color: $color-total-num;
+  }
+}

@@ -7,10 +7,10 @@
   <header class="buscador-background flex justify-content-center align-items-center ">
     <form [formGroup]="form" class="p-fluid" (ngSubmit)="onBuscar()">
       <div>
-        <h2 class="titulo-asignaciones">Búsqueda por matrícula/folio</h2>
+        <h2 class="titulo-asignaciones">Búsqueda por matrícula</h2>
         <div class="search_form">
           <div class="md:col-4 col-12 flex align-content-center flex-1 gap-3 pt-4">
-            <input pInputText class="w-full" type="text" id="folio" placeholder="Ingrese su matrícula/folio"
+            <input pInputText class="w-full" type="text" id="folio" placeholder="Ingrese su matrícula"
               formControlName="folio" />
             <p-button type="button" variant="outlined" label="Limpiar" (click)="onLimpiar()" />
             <p-button type="submit" label="Buscar" [disabled]="form.get('folio')?.invalid" />
@@ -46,6 +46,7 @@
                   <p>Plazas ordinarias</p>
                 </div>
               </p-tab>
+              <!-- Enfermería: COPLAMAR se conserva deshabilitado.
               <p-tab [value]="1" (click)="tab = 1" class="w-auto">
                 <div class="header-tab-documentacion">
                   <i class="cme-coplamar me-3" [ngStyle]="{
@@ -54,7 +55,9 @@
                   <p>COPLAMAR</p>
                 </div>
               </p-tab>
+              -->
 
+              <!-- Enfermería: asignación de sustitución se conserva deshabilitada.
               @if (mostrarTabAsignacionSustitucion) {
                 <p-tab [value]="2" (click)="tab = 2" class="w-auto">
                 <div class="header-tab-documentacion">
@@ -65,6 +68,7 @@
                 </div>
                 </p-tab>
               }
+              -->
 
             </p-tablist>
           </p-tabs>
@@ -74,6 +78,7 @@
         <app-plaza-ordinaria [infoAspirante]="busqueda.datosGenerales!"
         ></app-plaza-ordinaria>
         }
+        <!-- Enfermería: componentes anteriores conservados para futura habilitación.
         @case (1) {
         <app-coplamar [infoAspirante]="busqueda.datosGenerales!"
         ></app-coplamar>
@@ -84,6 +89,7 @@
           ></app-asignacion-sustitucion>
         }
         }
+        -->
         }
         <!--**ESCENARIO TABS-->
       </div>

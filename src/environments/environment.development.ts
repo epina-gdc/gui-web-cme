@@ -1,22 +1,20 @@
 import { ConfigEnvironment } from '@models/config-environment.interface';
 
-const base: string = 'http://10.166.0.120:1052/';
-
+// Puertos del lanzador Iniciar-microservicios.bat. Solo desarrollo.
 export const environment: ConfigEnvironment = {
   production: false,
   api: {
-    login: base + 'mscme-autenticacion/api/',
-    apiCatalogos: 'http://10.166.120:1054/mscme-catalogos/api',
-    apiRegistro: 'http://10.166.120:1053/mscme-registro/api',
-    apiConvocatoria: 'http://10.166.120:1056/mscme-convocatoria/api',
-    apiDocumentos: 'http://10.166.120:1057/mscme-documentos/api',
-    apiAsignacionMesa: 'http://10.166.0.120:1061/mscme-asignacion',
-    apiCalificaciones: 'http://10.166.0.120:1062/mscme-calificaciones/api',
-    apiAsistencia: 'http://10.166.120:1063/mscme-asistencia/api',
-    apiAsignacionPlaza: 'http://10.166.0.120:1061/mscme-asignacion',
-    apiSindical: 'http://10.166.120:1064/mscme-sindical/',
-    apiAdmonPlazas: 'http://10.166.0.120:1066/mscme-admon-plazas',
-    apiAsignacionReporte: 'http://127.0.0.1:8089/mscme-asignacion'
+    login: 'http://localhost:18102/mscme-autenticacion/api/',
+    apiCatalogos: 'http://localhost:18104/mscme-catalogos/api',
+    apiRegistro: 'http://localhost:18103/mscme-registro/api',
+    apiConvocatoria: 'http://localhost:18105/mscme-convocatoria/api',
+    apiDocumentos: 'http://localhost:18106/mscme-documentos/api',
+    apiAsignacionMesa: 'http://localhost:18109/mscme-asignacion',
+    apiCalificaciones: 'http://localhost:18112/mscme-calificaciones/api',
+    apiAsistencia: 'http://localhost:18110/mscme-asistencia/api',
+    apiAsignacionPlaza: 'http://localhost:18109/mscme-asignacion',
+    apiSindical: 'http://localhost:18113/mscme-sindical/',
+    apiAdmonPlazas: 'http://localhost:18111/mscme-admon-plazas',
+    apiAsignacionReporte: 'http://localhost:18109/mscme-asignacion',
   }
-}
-
+};

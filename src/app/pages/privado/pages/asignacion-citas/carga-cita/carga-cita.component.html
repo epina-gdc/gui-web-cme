@@ -1,0 +1,60 @@
+<p-confirmDialog [style]="{width: '50vw'}" [baseZIndex]="10000" styleClass="custom-confirm-dialog" />
+<section class="carga-plaza-page">
+  <div class="carga-calificaciones-background carga-plaza-hero border-round-xl overflow-hidden shadow-2 flex align-items-center justify-content-center">
+    <h1 class="titulo-asignaciones">Carga de citas</h1>
+  </div>
+  <div class="carga-plaza-card mt-3 bg-white border-round-xl">
+    <div class="carga-plaza-card__header"><span class="titulo-documento text-color">Carga de layout de citas</span></div>
+    <div class="carga-plaza-card__body">
+      <form [formGroup]="form"><div class="lg:col-6 col-12 px-0">
+        <label class="field-label" for="convocatoria-citas">Convocatoria</label>
+        <p-select id="convocatoria-citas" [options]="options" formControlName="convocatoria" optionLabel="label" optionValue="value" placeholder="Selecciona una convocatoria" class="w-full" />
+      </div></form>
+      <div class="fecha-carga-grid mt-4">
+        <div class="flex align-items-center gap-2"><div class="calendario"><i class="cme-calendario-primero z-1"></i></div><p class="ultima-fecha-entrega">Última fecha de carga</p></div>
+        <div class="fecha-card bg-card-indicador border-round-lg"><div><p class="titulo-indicador-fecha">Inicio</p><p>{{ resumen()?.ultimaCarga?.stpInicioProceso | date:'dd/MM/yyyy HH:mm:ss' }}</p></div></div>
+        <div class="fecha-card bg-card-indicador border-round-lg"><div><p class="titulo-indicador-fecha">Fin</p><p>{{ resumen()?.ultimaCarga?.stpFinProceso | date:'dd/MM/yyyy HH:mm:ss' }}</p></div></div>
+      </div>
+      <div class="flex flex-wrap justify-content-between mt-4">
+        <div class="col-12 lg:col-6 pl-0"><div class="p-3 bg-card-indicador border-round-lg"><span class="titulo-totales-calificacion">Citas vigentes</span><div class="mt-1 border-top-2 border-indigo-200"><span class="totales-calificacion">{{ resumen()?.citas?.length ?? 0 }}</span></div></div></div>
+        <div class="col-12 lg:col-6 pr-0"><div class="p-3 bg-card-indicador border-round-lg"><span class="titulo-totales-calificacion">Errores de la última carga</span><div class="mt-1 border-top-2 border-indigo-200"><span class="totales-calificacion">{{ resumen()?.ultimaCarga?.numErrores ?? 0 }}</span></div></div></div>
+      </div>
+      @if (resumen()?.motivoBloqueo) { <p role="status">{{ resumen()?.motivoBloqueo }}</p> }
+      @if (resumen()?.ultimaCarga) { <p>{{ resumen()?.ultimaCarga?.nomArchivo }} — {{ resumen()?.ultimaCarga?.refResultado }}</p> }
+      <input #fileInput class="hidden-file" type="file" accept=".xlsx,.xls" (change)="onSeleccionarArchivo($event)" />
+      <div class="upload-zone mt-4" tabindex="0" role="button" aria-label="Adjunta el layout de citas XLSX o XLS"
+        [attr.aria-disabled]="!puedeAdjuntarArchivo()" [class.upload-zone--dragging]="arrastrando()" [class.upload-zone--disabled]="!puedeAdjuntarArchivo()"
+        (click)="abrirSelectorArchivo()" (keydown.enter)="abrirSelectorArchivo()" (keydown.space)="abrirSelectorArchivo(); $event.preventDefault()"
+        (dragover)="onDragOver($event)" (dragleave)="onDragLeave($event)" (drop)="onDrop($event)">
+        <div class="upload-zone__content"><i class="cme-upload" style="font-size:1.3rem"></i>
+          @if (cargando()) { <p>Cargando citas...</p> } @else if (consultando()) { <p>Consultando programación...</p> } @else { <p>{{ archivoSeleccionado()?.name || 'Adjunta un archivo en formato XLSX o XLS' }}</p> }
+        </div>
+      </div>
+    </div>
+  </div>
+  <p-card class="empty-border proceso-carga-card" header="Proceso de carga de citas">
+    <div class="proceso-carga-card__important"><p class="proceso-carga-card__title">Importante</p><ul class="proceso-carga-card__list">@for (mensaje of listaImportante; track mensaje) { <li>{{ mensaje }}</li> }</ul></div>
+    @if (resumen()?.errores?.length) {
+      <div class="proceso-carga-card__errors mt-3"><p class="titulo-proceso-carga">Se rechazó todo el archivo. La programación anterior se conserva.</p>
+        <button type="button" class="btn-descargar-errores" (click)="descargarErroresCarga()"><i class="cme-download"></i> Descargar errores (.txt)</button>
+      </div>
+      <p-table [value]="resumen()?.errores ?? []" [paginator]="true" [rows]="10" [tableStyle]="{'min-width':'50rem'}">
+        <ng-template #header><tr><th>Hoja</th><th>Fila</th><th>Columna</th><th>Motivo</th></tr></ng-template>
+        <ng-template #body let-e><tr><td>{{ e.hoja || '-' }}</td><td>{{ e.fila || '-' }}</td><td>{{ e.columna }}</td><td>{{ e.mensaje }}</td></tr></ng-template>
+      </p-table>
+    }
+  </p-card>
+  <p-card header="Programación vigente" class="mt-3">
+    <p-table [value]="resumen()?.citas ?? []" [paginator]="true" [rows]="10" [tableStyle]="{'min-width':'50rem'}">
+      <ng-template #header><tr><th>Matrícula</th><th>Nombre del layout</th><th>Especialidad</th><th>Fecha y horario</th><th>Mesa</th><th>Turno</th></tr></ng-template>
+      <ng-template #body let-c><tr><td>{{ c.cveMatricula }}</td><td>{{ c.nomAspirante }}</td><td>{{ c.refEspecialidad }}</td><td>{{ c.stpInicioCita | date:'dd/MM/yyyy HH:mm' }}–{{ c.stpFinCita | date:'HH:mm' }}</td><td>{{ c.refMesa }}</td><td>{{ c.refLugarDraft }}</td></tr></ng-template>
+      <ng-template #emptymessage><tr><td colspan="6">Sin programación vigente.</td></tr></ng-template>
+    </p-table>
+  </p-card>
+  <p-card header="Historial de cargas" class="mt-3">
+    <p-table [value]="resumen()?.historial ?? []" [paginator]="true" [rows]="10">
+      <ng-template #header><tr><th>Archivo</th><th>Fecha</th><th>Filas</th><th>Errores</th><th>Resultado</th><th>Vigente</th></tr></ng-template>
+      <ng-template #body let-c><tr><td>{{ c.nomArchivo }}</td><td>{{ c.stpFinProceso | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ c.numFilas }}</td><td>{{ c.numErrores }}</td><td>{{ c.refResultado }}</td><td>{{ c.idControlCargaCita === resumen()?.cargaVigente?.idControlCargaCita ? 'Sí' : 'No' }}</td></tr></ng-template>
+    </p-table>
+  </p-card>
+</section>

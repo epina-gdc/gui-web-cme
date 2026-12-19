@@ -15,7 +15,8 @@ import {
   RegistroCurpRequest,
   RegistroInternoRequest,
   RegistroMedico,
-  RegistroPasaporteRequest
+  RegistroPasaporteRequest,
+  ValidacionMatriculaResponse
 } from '@models/datosMedico';
 import {BtnRegresarComponent} from '@components/btn-regresar/btn-regresar.component';
 import {passwordValidator} from '@validators/password-validator';
@@ -57,6 +58,7 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
   private readonly confirmationService = inject(ConfirmationService);
   form!: FormGroup;
   usuarioValidado = false;
+  private versionValidacionMatricula = 0;
   tituloConvocatoria = signal('');
   subtituloConvocatoria = signal('');
   registroActivo = signal(false);
@@ -130,12 +132,16 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
       return;
     }
 
-    this.isExterno();
-    if (this.medico.blnPasaporte) {
+    // E03: no abrir modalidades externas desde una sesión histórica.
+    this.removeSession('registroMedico');
+    void this._router.navigate(['publico/' + this._nav.crearCuenta]);
+    return;
+    // this.isExterno();
+    /* if (this.medico.blnPasaporte) {
       this.isPasaporte();
       return;
     }
-    this.isCurp();
+    this.isCurp(); */
   }
 
   private obtenerConvocatoriaActiva(): void {
@@ -283,6 +289,11 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
   }
 
   private inicializarCambiosFormulario(): void {
+    this.form.controls['matricula'].valueChanges.subscribe(() => {
+      this.usuarioValidado = false;
+      this.versionValidacionMatricula++;
+    });
+
     this.form.controls['apellidoP'].valueChanges.subscribe(() => {
       this.form.controls['apellidoM'].updateValueAndValidity({emitEvent: false});
     });
@@ -401,7 +412,7 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
   }
 
   private isResidente() {
-    this.strTitulo = 'Residente IMSS';
+    this.strTitulo = this.medico.perfil.nomPerfil;
     this.clearCampos();
     this.form.controls['rfc'].setValidators([Validators.required,
     Validators.minLength(13),
@@ -604,7 +615,7 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
 
 
   public btnCrearCuenta() {
-    if (!this.registroActivo()) {
+    if (!this.registroActivo() || !this.usuarioValidado) {
       return;
     }
 
@@ -631,7 +642,7 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
   }
 
   private registrarSegunFlujo(): void {
-    if (!this.registroActivo()) {
+    if (!this.registroActivo() || !this.usuarioValidado) {
       return;
     }
 
@@ -754,9 +765,9 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
     residente.refRfc = this.medico.refRfc;
     residente.refEmail = this.medico.refEmail;
     residente.refContrasenaHash = this.medico.refContrasenaHash;
-    residente.requiereFolio = true;
+    residente.requiereFolio = false;
 
-    residente.areaMedicaData = this.AREA_MEDICA_DATA;
+    // E03: residente.areaMedicaData = this.AREA_MEDICA_DATA; sin Área Médica en enfermería.
 
     this._RegistroMedicoService.registrarResidente(residente).subscribe({
       next: (data: ResponseGeneral) => {
@@ -962,9 +973,12 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
 
     }
 
+    const version = ++this.versionValidacionMatricula;
+    this.usuarioValidado = false;
     this._RegistroMedicoService.getDatosByMatricula(datos).subscribe({
-      next: (response: any) => {
-        if (!response.exito) {
+      next: (response: HttpRespuesta<ValidacionMatriculaResponse>) => {
+        if (version !== this.versionValidacionMatricula) return;
+        if (!response.exito || !response.respuesta?.siapData) {
           this.usuarioValidado = false;
           this.limpiarMatricula();
           this._alertServices.error(response.mensaje);
@@ -974,13 +988,19 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
           this.form.get('curp')?.enable();
           this.form.get('rfc')?.enable();
         } else {
+          const siap = response.respuesta.siapData;
+          this.form.controls['nombre'].setValue(siap.nombre);
+          this.form.controls['apellidoP'].setValue(siap.primerApellido);
+          this.form.controls['apellidoM'].setValue(siap.segundoApellido ?? '');
+          this.form.controls['curp'].setValue(siap.curp);
+          this.form.controls['rfc'].setValue(siap.rfc);
           this.usuarioValidado = true;
-          this.AREA_MEDICA_DATA = response.respuesta.areaMedicaData;
-          this.form.controls['nombre'].setValue(response.respuesta.areaMedicaData.NOMBRE ? response.respuesta.areaMedicaData.NOMBRE : response.respuesta.siapData.nombre);
-          this.form.controls['apellidoP'].setValue(response.respuesta.areaMedicaData.APELLIDO_PATERNO ? response.respuesta.areaMedicaData.APELLIDO_PATERNO : response.respuesta.siapData.primerApellido);
-          this.form.controls['apellidoM'].setValue(response.respuesta.areaMedicaData.APELLIDO_MATERNO ? response.respuesta.areaMedicaData.APELLIDO_MATERNO : response.respuesta.siapData.segundoApellido);
-          this.form.controls['curp'].setValue(response.respuesta.areaMedicaData.CURP ?? '');
-          this.form.controls['rfc'].setValue(response.respuesta.siapData.rfc ?? '');
+          // E03: this.AREA_MEDICA_DATA = response.respuesta.areaMedicaData;
+          // E03: this.form.controls['nombre'].setValue(response.respuesta.areaMedicaData.NOMBRE ? response.respuesta.areaMedicaData.NOMBRE : response.respuesta.siapData.nombre);
+          // E03: this.form.controls['apellidoP'].setValue(response.respuesta.areaMedicaData.APELLIDO_PATERNO ? response.respuesta.areaMedicaData.APELLIDO_PATERNO : response.respuesta.siapData.primerApellido);
+          // E03: this.form.controls['apellidoM'].setValue(response.respuesta.areaMedicaData.APELLIDO_MATERNO ? response.respuesta.areaMedicaData.APELLIDO_MATERNO : response.respuesta.siapData.segundoApellido);
+          // E03: this.form.controls['curp'].setValue(response.respuesta.areaMedicaData.CURP ?? '');
+
           this.form.get('nombre')?.disable();
           this.form.get('apellidoP')?.disable();
           this.form.get('apellidoM')?.disable();
@@ -992,6 +1012,8 @@ export class RegistroMedicoComponent extends GeneralComponent implements OnInit,
         }
       },
       error: (err: HttpErrorResponse) => {
+        if (version !== this.versionValidacionMatricula) return;
+        this.usuarioValidado = false;
         const statusCode = err.status;
         let messageToDisplay: string;
 

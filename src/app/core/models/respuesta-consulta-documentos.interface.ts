@@ -1,6 +1,7 @@
 import {TipoInstitucion} from '@models/solicitud-guardar-documentacion.interface';
 
 export interface RespuestaConsultaDocumentos {
+  idGrupoAcademico?: number;
   "participacion": {
     "idParticipacion": number,
     "idUsuario": number,

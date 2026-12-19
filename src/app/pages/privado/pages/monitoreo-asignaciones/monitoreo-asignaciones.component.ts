@@ -189,7 +189,8 @@ export class MonitoreoAsignacionesComponent implements OnInit, OnDestroy {
      * Obtener título dinámico
      */
     get titulo(): string {
-        return this.mostrarCelebration ? 'Bienvenidos Médicos Especialistas' : 'Asignaciones';
+        // Texto medico anterior: Bienvenidos Medicos Especialistas.
+        return this.mostrarCelebration ? 'Bienvenido personal de enfermería' : 'Asignaciones';
     }
 
     /**

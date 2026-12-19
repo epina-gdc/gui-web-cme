@@ -14,6 +14,11 @@ export class JwtInterceptorService implements HttpInterceptor {
   constructor(private authService: AuthService, protected _alertServices: AlertService) { }
 
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    // El token explícito de recuperación nunca debe sustituirse por el JWT de sesión.
+    if (req.headers.has('Authorization') || req.url.split('?')[0].endsWith('/auth/solicitud-cambio-contrasena')
+        || req.url.split('?')[0].endsWith('/auth/authenticate')) {
+      return next.handle(req);
+    }
     const token: string | null = localStorage.getItem(CME_TOKEN);
 
     if (token) {

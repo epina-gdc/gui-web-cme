@@ -1,5 +1,5 @@
 <div class="flex flex-column">
-  <p class="titulo-seccion-asignacion">Control de Asistencia Médica</p>
+  <p class="titulo-seccion-asignacion">Control de Asistencia de Enfermería</p>
   <div class="flex mt-4 flex-wrap">
     <p-card class="empty-border w-full md:w-6 md:pr-4 mb-4 md:mb-0">
       <div class="flex h-8rem align-items-center">
@@ -29,7 +29,7 @@
   </div>
 
   <div>
-    <p-card class="mx-2 empty-border " [header]="'Información del médico aspirante'">
+    <p-card class="mx-2 empty-border " [header]="'Información del aspirante'">
 
       @if (!datosMedico()) {
         <div class="flex flex-column justify-content-center align-items-center py-150p">
@@ -45,8 +45,8 @@
 
               <img class="foto"
                    role="presentation"
-                   alt="img médico"
-                   title="img médico"
+                   alt="Imagen del aspirante"
+                   title="Imagen del aspirante"
                    [src]="fotoUrl"
                    style="object-fit: cover; width: 100%; height: 100%;"/>
 

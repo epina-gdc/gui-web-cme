@@ -63,7 +63,7 @@ interface AspiranteDesasignacion {
   styleUrl: './desasignacion-plaza.component.scss'
 })
 export class DesasignacionPlazaComponent implements OnInit, OnDestroy {
-  private readonly MSG_SIN_ASIGNACION = 'La matrícula/folio del médico aspirante no tiene una asignación. Por favor, verifica su información.';
+  private readonly MSG_SIN_ASIGNACION = 'La matrícula del médico aspirante no tiene una asignación. Por favor, verifica su información.';
   private readonly IND_PERFIL_INTERNO = 1;
 
   private readonly fb = inject(FormBuilder);
@@ -91,7 +91,7 @@ export class DesasignacionPlazaComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.form = this.fb.group({
-      folio: ['', [Validators.required, Validators.maxLength(10), Validators.pattern(/^[a-zA-Z0-9]+$/)]],
+      folio: ['', [Validators.required, Validators.maxLength(10), Validators.pattern(/^[0-9]+$/)]],
     });
 
     this.modalForm = this.fb.group({
@@ -164,7 +164,7 @@ export class DesasignacionPlazaComponent implements OnInit, OnDestroy {
             return;
           }
 
-          const mensaje = response?.mensaje || 'No se encontró matrícula/folio.';
+          const mensaje = response?.mensaje || 'No se encontró matrícula.';
           this.alertaService.error(mensaje);
         },
         error: (error) => {
@@ -172,7 +172,7 @@ export class DesasignacionPlazaComponent implements OnInit, OnDestroy {
             return;
           }
 
-          const mensaje = error?.error?.mensaje || 'No se encontró matrícula/folio.';
+          const mensaje = error?.error?.mensaje || 'No se encontró matrícula.';
           this.alertaService.error(mensaje);
         }
       });
@@ -341,7 +341,7 @@ export class DesasignacionPlazaComponent implements OnInit, OnDestroy {
     this.aspirante = {
       fotoUrl: '',
       nombreCompleto: datos?.nombreCompleto ?? '',
-      matricula: datos?.matriculaFolio ?? datos?.matricula ?? datos?.folio ?? '',
+      matricula: datos?.matricula ?? '',
       especialidades: this.separarEspecialidades(datos?.especialidades),
       sexo: datos?.genero ?? '',
       curp: datos?.curp ?? '',

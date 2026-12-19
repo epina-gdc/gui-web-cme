@@ -84,6 +84,8 @@ export interface DetalleDocumentacionDocumentoEspecialidad {
 }
 
 export interface DetalleDocumentacionEspecialidadDocumento {
+  idGrupoAcademico?: number;
+  desGrupoAcademico?: string;
   idEspecialidadDocumento: number;
   cveEspecialidad: string;
   desEspecialidad: string;

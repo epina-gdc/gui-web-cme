@@ -10,7 +10,7 @@ import {Button} from 'primeng/button';
 import {TableModule} from 'primeng/table';
 import {UploadDocumentComponent} from '@components/upload-document/upload-document.component';
 import {RadioButton} from 'primeng/radiobutton';
-import {BOOLEAN_OPCIONES, DEPENDIENTES, INSTITUCIONES} from '@utils/constants';
+import {BOOLEAN_OPCIONES, DEPENDIENTES, DOCUMENTOS_PERSONALES_ENFERMERIA, INSTITUCIONES} from '@utils/constants';
 import {TabPanel, TabView} from 'primeng/tabview';
 import {HeaderTabComponent} from '@components/header-tab/header-tab.component';
 import {
@@ -18,6 +18,7 @@ import {
 } from '@pages/privado/shared/header-medico-interno/header-medico-interno.component';
 import {EmptyTabComponent} from '@components/empty-tab/empty-tab.component';
 import {TabDocumento, TabNode} from '@models/tab-node.interface';
+import {DocumentacionAcademicaVistaPrevia, VistaPreviaRegistro} from '@models/vista-previa-registro.interface';
 import {ActivatedRoute} from '@angular/router';
 import {TipoDropdown} from '@models/tipo-dropdown.interface';
 import {mapearArregloTipoDropdown} from '@utils/funciones';
@@ -34,12 +35,13 @@ import {Dependientes} from '@models/dependiente';
 import {OnlyNumbersDirective} from '@directives/only-numbers.directive';
 import {EmailAllowCaractersDirective} from '@directives/email-allow-caracters.directive';
 import {EstadoCivil} from '@models/estadoCivil';
-import {OfertaLaboralComponent} from '@privado/oferta-laboral/oferta-laboral.component';
+// E04.02: oferta fuera del registro.
+// import {OfertaLaboralComponent} from '@privado/oferta-laboral/oferta-laboral.component';
 import {dataGenerales, DatosGeneralesRequest, DatosGeneralesResponse} from '@models/datosGenerales';
 import {InteresLaboral} from '@models/aspirante';
 import dayjs from 'dayjs';
 import {of, switchMap, throwError} from 'rxjs';
-import {catchError} from 'rxjs/operators';
+import {catchError, finalize} from 'rxjs/operators';
 import {DocumentosLocalstorageService} from '@services/documentos-localstorage.service';
 import {
   DatosEmpleo,
@@ -73,6 +75,7 @@ import {FooterMedicoComponent} from '@pages/privado/shared/footer-medico/footer-
 import {DatosDocumentoResponse} from '@models/datosDocumento';
 import {EstadoOfertaService} from '@services/estado-oferta.service';
 import {OnCloseOnNavigationDirective} from '@directives/close-on-navigation.directive';
+import {DocumentoAcademico, DocumentoPersonal} from '@models/catalogos-enfermeria.interface';
 import {TipoDocumentoEspecialidad} from '@models/tipo-documento-especialidad.interface';
 
 interface DocumentoFuente {
@@ -116,7 +119,7 @@ dayjs.extend(customParseFormat);
     EmptyTabComponent,
     OnlyNumbersDirective,
     EmailAllowCaractersDirective,
-    OfertaLaboralComponent,
+    // OfertaLaboralComponent, // E04.02: implementación conservada.
     AlphanumericDirective,
     OnCloseOnNavigationDirective,
   ],
@@ -153,8 +156,8 @@ export class InicioComponent extends GeneralComponent {
 
   steps = [
     {label: 'Información personal', active: false},
-    {label: 'Documentos de escolaridad', active: false},
-    {label: 'Oferta laboral', active: false},
+    {label: 'Documentación académica', active: false},
+    // {label: 'Oferta laboral', active: false}, // E04.02
   ];
 
   datosDocumento!: DatosDocumentoResponse;
@@ -181,11 +184,20 @@ export class InicioComponent extends GeneralComponent {
   ooad: TipoDropdown[] = [];
   zonas: TipoDropdown[] = [];
   especialidades: TipoDropdown[] = [];
+  gruposAcademicos: TipoDropdown[] = [];
+  requisitosAcademicos: DocumentoAcademico[] = [];
+  cargandoEspecialidades = false;
+  especialidadesDisponibles = false;
+  private grupoAcademicoActual: number | null = null;
+  private solicitudDocumentosGrupo = 0;
   dias_semana: TipoDropdown[] = [];
 
   indice: WritableSignal<number> = signal<number>(0);
   tipoMedico: WritableSignal<string> = signal<string>("");
 
+  // E04.03: nombres técnicos heredados conservados; posiciones 1/2/3 = identificación/tarjetón/BT09.
+  documentosPersonales: DocumentoPersonal[] = [];
+  readonly nombresDocumentosPersonales = DOCUMENTOS_PERSONALES_ENFERMERIA;
   archivoINE!: File | null;
   archivoTitulo!: File | null;
   archivoCedula!: File | null;
@@ -211,6 +223,18 @@ export class InicioComponent extends GeneralComponent {
   estatusPendienteDocumentacion: boolean = false;
   estatusValidacionCompletada: boolean = false;
   estatusRevisionDocumentacion: boolean = false;
+  procesandoRegistro: boolean = false;
+  mostrandoVistaPrevia: boolean = false;
+  private solicitudExpediente: number = 0;
+
+  get bloqueoEdicionDocumentos(): boolean {
+    return !!(this.estatusPendienteDocumentacion || this.procesandoRegistro || this.mostrandoVistaPrevia);
+  }
+
+  get bloqueoEdicionPersonal(): boolean {
+    return !!(this.bloqueoEdicionDocumentos || this.estatusRevisionDocumentacion);
+  }
+
 
   constanciasPorEliminar: number[] = [];
 
@@ -238,6 +262,7 @@ export class InicioComponent extends GeneralComponent {
     this.suscribirObservables();
     this.subscribirseACambioComponentes();
     this.settearDatosUsuario();
+    this.cargarEspecialidadesEnfermeria();
     this.obtenerDatosGenerales(this.userData?.idUsuario);
     this.obtenerDatosFoto(this.userData?.idUsuario);
     this.obtenerDatosDocumentosEscolaridad();
@@ -268,10 +293,10 @@ export class InicioComponent extends GeneralComponent {
 
 
     return this.fb.group({
-      rfc: [{value: ''}, [Validators.required, Validators.minLength(13), Validators.maxLength(13), Validators.pattern(PATRON_RFC)]],
+      rfc: [{value: '', disabled: false}, [Validators.required, Validators.minLength(13), Validators.maxLength(13), Validators.pattern(PATRON_RFC)]],
       nss: [{value: '', disabled: false}, validatorsNSS],
       fechaNacimiento: [null, [Validators.required]],
-      sexo: [{value: ''}, [Validators.required]],
+      sexo: [{value: '', disabled: false}, [Validators.required]],
       estadoCivil: [{value: '', disabled: false}, [Validators.required]],
       indPadres: [false],
       indConyuge: [false],
@@ -308,11 +333,13 @@ export class InicioComponent extends GeneralComponent {
     this.formRegistro.get('pais')?.valueChanges.subscribe(value => this.obtenerEstadoPorPais(value));
     this.formRegistro.get('estado')?.valueChanges.subscribe(value => this.obtenerMunicipioPorEstado(value));
     //this.formRegistro.get('municipio')?.valueChanges.subscribe(value => this.obtenerAlcaldiaPorMunicipio(value));
+    /* E04.02: no consultar zonas desde una sección omitida.
     this.formZonaInteres.get('ooad')?.valueChanges.subscribe(value => {
         this.zonas = [];
         this.obtenerZonasPorMunicipio(value);
       }
     )
+    */
     this.formRegistro.get('paisNacimiento')?.valueChanges.subscribe((value) => {
         this.formRegistro.get('estadoNacimiento')?.disable()
         this.formRegistro.get('estadoNacimiento')?.reset();
@@ -364,6 +391,7 @@ export class InicioComponent extends GeneralComponent {
 
     });
 
+    this.formDocumentosEspecialidad.get('grupoAcademico')?.valueChanges.subscribe(value => this.cambiarGrupoAcademico(value));
     this.formDocumentosEspecialidad.get('especialidad')?.valueChanges.subscribe(value => {
       this.actualizarTiposDocumentosDisponibles(value);
     });
@@ -410,14 +438,14 @@ export class InicioComponent extends GeneralComponent {
   asignarFormularioDatosEmpleo(): FormGroup {
     return this.fb.group({
         otroEmpleo: [{value: '0', disabled: false}],
-        sustituto: [{value: '0', disabled: false}],
+        // E04.07: sustituto: [{value: '0', disabled: false}],
         tipoInstitucion: [null],
         nombreInstitucion: [{value: null, disabled: true}, [Validators.maxLength(200)]],
         horarioInicio: [{value: null, disabled: true}],
         horarioFin: [{value: null, disabled: true}],
         diaInicio: [{value: null, disabled: true}],
         diaFin: [{value: null, disabled: true}],
-        ooad: [{value: null, disabled: true}],
+        // E04.07: ooad: [{value: null, disabled: true}],
       }
     )
   }
@@ -548,6 +576,7 @@ export class InicioComponent extends GeneralComponent {
 
   asignarFormularioDocumentosEspecialidad(): FormGroup {
     return this.fb.group({
+      grupoAcademico: [null, [Validators.required]],
       especialidad: [{value: '', disabled: false}, [Validators.required]],
       documento: [{value: '', disabled: false}, [Validators.required]],
       institucionEgreso: [{value: null, disabled: false}]
@@ -591,7 +620,18 @@ export class InicioComponent extends GeneralComponent {
   obtenerCatalogos(): void {
     this.activatedRoute.data.subscribe(({respuesta}) => {
 
-      const [sexos, estadosCiviles, paises, lugaresNacimiento, tiposDocumentos, ooad, especialidades, dias] = respuesta;
+      const [sexos, estadosCiviles, paises, lugaresNacimiento, tiposDocumentos, ooad, especialidades, dias, documentosPersonales, gruposAcademicos] = respuesta;
+      const catalogo: DocumentoPersonal[] = documentosPersonales?.exito ? documentosPersonales.respuesta : [];
+      if (!DOCUMENTOS_PERSONALES_ENFERMERIA.every(nombre => catalogo.filter(tipo =>
+        tipo.desDocumentoObligatorio === nombre && Number.isInteger(tipo.idDocumentoObligatorio)
+        && tipo.idDocumentoObligatorio > 0).length === 1)
+        || new Set(catalogo.map(tipo => tipo.idDocumentoObligatorio)).size !== 3) {
+        this.documentosPersonales = [];
+        this._alertServices.error('Catálogo de documentos personales incompleto o ambiguo.');
+        return;
+      }
+      this.documentosPersonales = DOCUMENTOS_PERSONALES_ENFERMERIA.map(nombre =>
+        catalogo.find(tipo => tipo.desDocumentoObligatorio === nombre)!);
       this.sexos = mapearArregloTipoDropdown(sexos.respuesta, 'desSexo', 'idSexo');
       this.estadosCiviles = mapearArregloTipoDropdown(estadosCiviles.respuesta, 'desEstadoCivil', 'idEstadoCivil');
       this.paises = mapearArregloTipoDropdown(paises.respuesta, 'desPais', 'idPais');
@@ -599,8 +639,88 @@ export class InicioComponent extends GeneralComponent {
       this.lstTiposDocumentosBase = this.tiposDocumentosEspecialidadToDropdown(tiposDocumentos.respuesta ?? []);
       this.actualizarCatalogoTiposDocumentosPorPerfil();
       this.ooad = mapearArregloTipoDropdown(ooad.respuesta, 'desOoad', 'cveOoad');
-      this.especialidades = mapearArregloTipoDropdown(especialidades, 'desEspecialidad', 'cveEspecialidad');
+      // this.especialidades = mapearArregloTipoDropdown(especialidades, 'desEspecialidad', 'cveEspecialidad');
+      this.gruposAcademicos = mapearArregloTipoDropdown(gruposAcademicos?.respuesta ?? [], 'descripcion', 'idGrupoAcademico');
       this.dias_semana = mapearArregloTipoDropdown(dias.respuesta, 'descDiaSemana', 'idDiaSemana')
+    });
+  }
+
+  cargarEspecialidadesEnfermeria(): void {
+    this.especialidades = [];
+    this.especialidadesDisponibles = false;
+    if (!this.userData?.idUsuario) return;
+    this.cargandoEspecialidades = true;
+    this._RegistroMedicoService.getDatosLaboralesEnfermeria(this.userData.idUsuario).pipe(
+      switchMap(respuesta => {
+        if (!respuesta.exito || !respuesta.respuesta) {
+          return throwError(() => new Error(respuesta.mensaje || 'No se pudieron validar los datos laborales.'));
+        }
+        return this._CatalogoGenService.getEspecialidadesFiltradas(respuesta.respuesta);
+      })
+    ).subscribe({
+      next: respuesta => {
+        this.cargandoEspecialidades = false;
+        if (!respuesta.exito || !respuesta.respuesta?.length) {
+          this._alertServices.error('No se encontraron especialidades permitidas para tu perfil laboral.');
+          return;
+        }
+        this.especialidades = mapearArregloTipoDropdown(respuesta.respuesta, 'desEspecialidad', 'cveEspecialidad');
+        this.especialidadesDisponibles = true;
+      },
+      error: () => {
+        this.cargandoEspecialidades = false;
+        this.especialidades = [];
+        this._alertServices.error('No fue posible consultar las especialidades permitidas. Intenta nuevamente más tarde.');
+      }
+    });
+  }
+
+  cambiarGrupoAcademico(idGrupo: number | null): void {
+    if (this.registrosDocumentosEspecialidad().length && this.grupoAcademicoActual
+        && idGrupo !== this.grupoAcademicoActual) {
+      this.formDocumentosEspecialidad.get('grupoAcademico')?.setValue(this.grupoAcademicoActual, {emitEvent: false});
+      this._alertServices.alerta('Retira los documentos académicos cargados antes de cambiar de grupo.');
+      return;
+    }
+    const solicitud = ++this.solicitudDocumentosGrupo;
+    this.requisitosAcademicos = [];
+    this.lstTiposDocumentosBase = [];
+    this.actualizarCatalogoTiposDocumentosPorPerfil();
+    this.formDocumentosEspecialidad.get('documento')?.reset();
+    if (!idGrupo || !this.gruposAcademicos.some(grupo => grupo.value === idGrupo)) {
+      this.grupoAcademicoActual = null;
+      return;
+    }
+    this.grupoAcademicoActual = idGrupo;
+    this._CatalogoGenService.getDocumentosAcademicos(idGrupo).subscribe({
+      next: respuesta => {
+        if (solicitud !== this.solicitudDocumentosGrupo) return;
+        if (!respuesta.exito || !respuesta.respuesta?.length) {
+          this._alertServices.error('No se encontraron documentos configurados para el grupo.');
+          return;
+        }
+        const nombre = this.gruposAcademicos.find(grupo => grupo.value === idGrupo)?.label;
+        const esperados = nombre === 'Postécnico' ? 4 : nombre === 'Posgrado' ? 6 : 0;
+        if (!esperados || respuesta.respuesta.length !== esperados
+            || new Set(respuesta.respuesta.map(tipo => tipo.idTipoDocumentoEspecialidad)).size !== esperados
+            || respuesta.respuesta.some(tipo => tipo.obligatorio !== 1)) {
+          this._alertServices.error('El grupo debe tener configurados sus cuatro o seis requisitos obligatorios.');
+          return;
+        }
+        const permitidos = new Set(respuesta.respuesta.map(tipo => tipo.idTipoDocumentoEspecialidad));
+        if (this.registrosDocumentosEspecialidad().some(nodo => nodo.documentos.some(doc => !permitidos.has(doc.idDocumento)))) {
+          this._alertServices.error('Los documentos cargados no corresponden al grupo seleccionado. Retíralos antes de cambiarlo.');
+          return;
+        }
+        this.requisitosAcademicos = [...respuesta.respuesta].sort((a, b) => a.orden - b.orden);
+        this.lstTiposDocumentosBase = respuesta.respuesta.map(tipo => ({value: tipo.idTipoDocumentoEspecialidad,
+          label: tipo.descripcion, indInstitucionEgreso: 0}));
+        this.actualizarCatalogoTiposDocumentosPorPerfil();
+      },
+      error: () => {
+        if (solicitud !== this.solicitudDocumentosGrupo) return;
+        this._alertServices.error('No fue posible consultar los documentos del grupo académico.');
+      }
     });
   }
 
@@ -644,6 +764,10 @@ export class InicioComponent extends GeneralComponent {
     return this.obtenerIndicadorPerfilInterno() === 1;
   }
 
+  get mostrarOtrosDatos(): boolean {
+    return this.perfilInterno || this.perfilExterno;
+  }
+
   get perfilInterno(): boolean {
     return this.esPerfilInterno();
   }
@@ -651,7 +775,8 @@ export class InicioComponent extends GeneralComponent {
   private obtenerIndicadorPerfilInterno(): number | null {
     const indicador = this.datosGenerales?.indPerfilInterno
       ?? this.datosGenerales?.datosPersonales?.indPerfilInterno
-      ?? this.datosGenerales?.datosPersonales?.perfil?.indPerfilInterno;
+      ?? this.datosGenerales?.datosPersonales?.perfil?.indPerfilInterno
+      ?? this.userData?.indPerfilInterno;
 
     return indicador === null || indicador === undefined ? null : Number(indicador);
   }
@@ -778,6 +903,12 @@ export class InicioComponent extends GeneralComponent {
   }
 
   subirDocumentoyObtenerGuid(): void {
+    const especialidad = this.formDocumentosEspecialidad.get('especialidad')?.value;
+    if (!this.especialidadesDisponibles || !this.especialidades.some(tipo => tipo.value === especialidad)
+        || !this.grupoAcademicoActual) {
+      this._alertServices.error('Selecciona un grupo académico y una especialidad permitida.');
+      return;
+    }
     if (this.formDocumentosEspecialidad.invalid) {
       this.formDocumentosEspecialidad.markAllAsTouched();
       return;
@@ -826,10 +957,13 @@ export class InicioComponent extends GeneralComponent {
   yaExistenEspecilidadesPermitidas(especialidad: string): boolean {
     const especialidades = this.registrosDocumentosEspecialidad();
     const especialidadExistente = especialidades.find(e => e.especialidad === especialidad);
-    return !especialidadExistente && this.registrosDocumentosEspecialidad().length === 3;
+    // E04.04: límite anterior de tres especialidades conservado.
+    // return !especialidadExistente && this.registrosDocumentosEspecialidad().length === 3;
+    return !especialidadExistente && this.registrosDocumentosEspecialidad().length >= 1;
   }
 
   agregarDocumento(guid: string): void {
+    if (this.bloqueoEdicionDocumentos) return;
     const nuevoDocumento = this.obtenerNuevoDocumento(guid);
     if (!nuevoDocumento) return;
     const especialidades = this.registrosDocumentosEspecialidad();
@@ -871,7 +1005,11 @@ export class InicioComponent extends GeneralComponent {
   }
 
   limpiarDocumentoEspecialidad(): void {
-    this.formDocumentosEspecialidad.reset();
+    // this.formDocumentosEspecialidad.reset(); // E04.04: conservar grupo/especialidad al agregar otro PDF.
+    const {grupoAcademico, especialidad} = this.formDocumentosEspecialidad.getRawValue();
+    this.formDocumentosEspecialidad.reset({grupoAcademico, especialidad}, {emitEvent: false});
+    this.actualizarTiposDocumentosDisponibles(especialidad);
+    this.actualizarValidacionInstitucionEgreso(null);
     this.documentoEspecialidad = null;
     const uploader = this.uploaders.find(comp => comp.idArchivo === 'especialidad');
     if (uploader) {
@@ -880,6 +1018,7 @@ export class InicioComponent extends GeneralComponent {
   }
 
   eliminarDocumento(especialidadMedica: string, tipoDocumento: string): void {
+    if (this.bloqueoEdicionDocumentos) return;
     const especialidades = this.registrosDocumentosEspecialidad();
     const indiceEspecialidad = especialidades.findIndex(e => e.especialidad === especialidadMedica);
 
@@ -934,6 +1073,8 @@ export class InicioComponent extends GeneralComponent {
         this.datosGenerales = response.respuesta;
         this.actualizarCatalogoTiposDocumentosPorPerfil();
         this.setDatosGenerales();
+        // E04.10: una respuesta tardía no debe reabrir controles dependientes tras el cierre.
+        if (this.bloqueoEdicionPersonal) this.desactivarFormsPrimeraSeccion();
       }
     });
   }
@@ -1034,33 +1175,34 @@ export class InicioComponent extends GeneralComponent {
         this.formRegistro.get('estadoNacimiento')?.patchValue(lugarNacimiento.idLugarNacimiento);
       }
 
-      /* CUANDO NO EXISTE CURP DEJA DE FUNCIONAR LA OBTENCION POR CURP */
-      if (this.esPerfilExterno()) {
-        if (sexo) {
-          this.formRegistro.get('sexo')?.patchValue(
-            {
-              label: sexo.desSexo,
-              value: sexo.idSexo
-            }
-          )
-        } else {
-          this.formRegistro.get('sexo')?.enable();
-        }
-
-        if (fecNacimiento) {
-          var fecha = this.obtenerFechaDesdeCadena(fecNacimiento);
-          this.formRegistro.get('fechaNacimiento')?.setValue(fecha || null);
-        } else {
-          this.formRegistro.get('fechaNacimiento')?.enable();
-        }
+      // E04.01: recuperar lo guardado también para los perfiles internos de enfermería.
+      // La CURP inicializa estos campos; no debe sustituir las correcciones del expediente.
+      // Condición médica anterior conservada: if (this.esPerfilExterno()) {
+      if (sexo) {
+        this.formRegistro.get('sexo')?.patchValue(
+          {
+            label: sexo.desSexo,
+            value: sexo.idSexo
+          }
+        )
+      } else {
+        this.formRegistro.get('sexo')?.enable();
       }
+
+      if (fecNacimiento) {
+        var fecha = this.obtenerFechaDesdeCadena(fecNacimiento);
+        this.formRegistro.get('fechaNacimiento')?.setValue(fecha || null);
+      } else {
+        this.formRegistro.get('fechaNacimiento')?.enable();
+      }
+      // } Cierre de la condición anterior conservada.
     }
 
     if (datosResidenciaActual) {
       const {colonia, pais, estado, delegacion, nomCalle, refNumero} = datosResidenciaActual;
 
 
-      this.formRegistro.controls['codigoPostal'].setValue(colonia?.refCodigoPostal.toString().padStart(5, '0') || null);
+      this.formRegistro.controls['codigoPostal'].setValue(colonia?.refCodigoPostal?.toString().padStart(5, '0') || null);
       this.validarCP();
 
       // PatchValue para IDs de catálogos de domicilio
@@ -1103,6 +1245,7 @@ export class InicioComponent extends GeneralComponent {
       //this.formRegistro.get('otros')?.setValue(refOtro);
     }
 
+    /* E04.02: no restaurar zonas de interés en el registro.
     if (zonasInteresLaboral?.length) {
       const zonasInteresMapeadas = zonasInteresLaboral.map((zona: any) => ({
         idInteresOoadZona: zona.idInteresOoadZona,
@@ -1117,6 +1260,7 @@ export class InicioComponent extends GeneralComponent {
       // Usamos .set para establecer el valor de la Signal
       this.zonasInteres.set(zonasInteresMapeadas);
     }
+    */
   }
 
   private saveContacto(): DatosContacto {
@@ -1181,26 +1325,35 @@ export class InicioComponent extends GeneralComponent {
   }
 
   private saveDatosGenerales() {
+    if (this.bloqueoEdicionPersonal) return;
 
+    /* E04.02: validación anterior conservada; no se requiere zona.
     if (this.zonasInteres().length == 0) {
       this._alertServices.alerta("Debes agregar al menos una zona de interés")
       return;
     }
 
+    */
     let datos = new DatosGeneralesRequest();
     datos.datosContacto = this.saveContacto();
     datos.datosResidenciaActual = this.saveDomicilio();
     datos.datosPersonales = this.saveFoto();
     datos.dependientes = this.saveDependientes();
 
+    /* E04.02: no enviar preferencias desde registro.
     datos.zonasInteresLaboral = this.zonasInteres().map((reg: InteresLaboral) => ({
       cveOoad: reg.ooad + '',
       desOoad: reg.desOoad + '',
       desZona: reg.desZona + '',
       cveZona: reg.zonaInteres + ''
     }));
+    */
+    datos.zonasInteresLaboral = [];
 
-    this._ConvocatoriaService.guardarDatosGenerales(datos).subscribe({
+    this.procesandoRegistro = true;
+    this._ConvocatoriaService.guardarDatosGenerales(datos).pipe(
+      finalize(() => this.procesandoRegistro = false)
+    ).subscribe({
       next: (data: ResponseGeneral) => {
         if (data.exito) {
           this._alertServices.exito(data.mensaje);
@@ -1208,7 +1361,7 @@ export class InicioComponent extends GeneralComponent {
           this.obtenerDatosFoto(this.userData?.idUsuario);
 
           setTimeout(() => {
-            this.indice.update((value: number) => value + 1);
+            this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
             this.estadoOfertaService.actualizarTab(this.indice());
           }, 500);
           return;
@@ -1224,6 +1377,7 @@ export class InicioComponent extends GeneralComponent {
   }
 
   private saveFotoFile(datos: FormData, archivo: File): void {
+    if (this.bloqueoEdicionPersonal) return;
     this.blnFotoGuardada = false;
 
     const idUsuario = this.datosGenerales?.datosPersonales?.idUsuario;
@@ -1410,6 +1564,11 @@ export class InicioComponent extends GeneralComponent {
   };
 
   procesarArchivoObligatorio($event: any, id: number): void {
+    if (this.bloqueoEdicionDocumentos) return;
+    if (this.documentosPersonales.length !== 3 || !this.documentosPersonales[id - 1]) {
+      this._alertServices.error('No está configurado el catálogo de documentos personales.');
+      return;
+    }
     const files: FileList | File[] = $event?.target?.files || $event;
     const archivo: File | undefined = files?.[0];
     if (!archivo) {
@@ -1432,6 +1591,7 @@ export class InicioComponent extends GeneralComponent {
 
 
   private guardarArchivo(datos: FormData, tipo: 'constancia' | 'obligatorio' | 'especialidad', id: number = 0): void {
+    if (this.bloqueoEdicionDocumentos) return;
 
     const idUsuario = this.datosGenerales?.datosPersonales?.idUsuario;
 
@@ -1477,9 +1637,10 @@ export class InicioComponent extends GeneralComponent {
     const refObligatorio2 = this.documentosLocalStorageService.obtenerRefGuid(2);
     const refObligatorio3 = this.documentosLocalStorageService.obtenerRefGuid(3);
     const especialidades = this.documentosLocalStorageService.obtenerRefGuidEspecialidad();
-    const refConstancia1 = this.documentosLocalStorageService.obtenerRefConstancia(1);
-    const refConstancia2 = this.documentosLocalStorageService.obtenerRefConstancia(2);
-    const refConstancia3 = this.documentosLocalStorageService.obtenerRefConstancia(3);
+    // E04.07: restauración de cursos desde caché omitida.
+//     const refConstancia1 = this.documentosLocalStorageService.obtenerRefConstancia(1);
+//     const refConstancia2 = this.documentosLocalStorageService.obtenerRefConstancia(2);
+//     const refConstancia3 = this.documentosLocalStorageService.obtenerRefConstancia(3);
     if (refObligatorio1) {
       this.obtenerDocumento(refObligatorio1, 'obligatorio', 1);
     }
@@ -1491,15 +1652,18 @@ export class InicioComponent extends GeneralComponent {
     }
     this.registrosDocumentosEspecialidad.update(valor => especialidades);
 
-    if (refConstancia1) {
-      this.obtenerDocumento(refConstancia1.refGuid, 'constancia', 1, refConstancia1.nombre);
-    }
-    if (refConstancia2) {
-      this.obtenerDocumento(refConstancia2.refGuid, 'constancia', 2, refConstancia2.nombre);
-    }
-    if (refConstancia3) {
-      this.obtenerDocumento(refConstancia3.refGuid, 'constancia', 3, refConstancia3.nombre);
-    }
+    // E04.07: restauración de PDF de cursos omitida.
+//     if (refConstancia1) {
+//       this.obtenerDocumento(refConstancia1.refGuid, 'constancia', 1, refConstancia1.nombre);
+//     }
+//     if (refConstancia2) {
+//       this.obtenerDocumento(refConstancia2.refGuid, 'constancia', 2, refConstancia2.nombre);
+//     }
+//     if (refConstancia3) {
+//       this.obtenerDocumento(refConstancia3.refGuid, 'constancia', 3, refConstancia3.nombre);
+//     }
+//   }
+//
   }
 
   obtenerDocumento(refGuid: string, tipo: string, id: number, nombre: string = ''): void {
@@ -1509,17 +1673,19 @@ export class InicioComponent extends GeneralComponent {
         const tipoArchivo = response.type;
         if (tipo === 'obligatorio' && id === 1) {
 
-          const nombreArchivo = 'identificacion_oficial';
+          const nombreArchivo = 'identificacion_oficial.pdf';
           this.archivoINE = new File([response], nombreArchivo, {type: tipoArchivo});
           this.documentosLocalStorageService.guardarRefGuidObligatorio(id, refGuid);
         }
         if (tipo === 'obligatorio' && id === 2) {
-          const nombreArchivo = 'titulo';
+          // const nombreArchivo = 'titulo'; // E04.03
+          const nombreArchivo = 'tarjeton_de_pago.pdf';
           this.archivoTitulo = new File([response], nombreArchivo, {type: tipoArchivo});
           this.documentosLocalStorageService.guardarRefGuidObligatorio(id, refGuid);
         }
         if (tipo === 'obligatorio' && id === 3) {
-          const nombreArchivo = 'cedula_profesional';
+          // const nombreArchivo = 'cedula_profesional'; // E04.03
+          const nombreArchivo = 'bt09_nombramiento_dictamen.pdf';
           this.archivoCedula = new File([response], nombreArchivo, {type: tipoArchivo});
           this.documentosLocalStorageService.guardarRefGuidObligatorio(id, refGuid);
         }
@@ -1563,6 +1729,7 @@ export class InicioComponent extends GeneralComponent {
   }
 
   guardarDocumentacion(finalizarRegistro: boolean = false): void {
+    if (this.bloqueoEdicionDocumentos) return;
 
     const refObligatorio1 = this.documentosLocalStorageService.obtenerRefGuid(1);
     const refObligatorio2 = this.documentosLocalStorageService.obtenerRefGuid(2);
@@ -1570,9 +1737,21 @@ export class InicioComponent extends GeneralComponent {
     const especialidades = this.documentosLocalStorageService.obtenerRefGuidEspecialidad();
     const externo: boolean = this.esPerfilExterno();
 
-    if (this.estatusPendienteDocumentacion) {
-      this.indice.update((value: number) => value + 1);
-      this.estadoOfertaService.actualizarTab(this.indice());
+    // E04.09: el cierre ya no navega ni permite una nueva solicitud.
+//     if (this.estatusPendienteDocumentacion) {
+//       this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
+//       this.estadoOfertaService.actualizarTab(this.indice());
+//       return;
+//     }
+//
+    const validacionAcademica = this.validarRequisitosAcademicos(finalizarRegistro);
+    if (validacionAcademica) {
+      this._alertServices.error(validacionAcademica);
+      return;
+    }
+
+    if (this.documentosPersonales.length !== 3) {
+      this._alertServices.error('No está configurado el catálogo de documentos personales.');
       return;
     }
 
@@ -1599,6 +1778,7 @@ export class InicioComponent extends GeneralComponent {
       return;
     }
 
+    /* E04.05: regla médica sustituida por requisitos del grupo académico.
     const cadaEspecialidadTieneDiploma: boolean = especialidades.every(node =>
       node.documentos.some(documento => documento.idDocumento === 1));
 
@@ -1608,7 +1788,9 @@ export class InicioComponent extends GeneralComponent {
       return;
     }
 
-    if (this.formDatosEmpleo.invalid && externo) {
+    */
+    // Condicion anterior: this.formDatosEmpleo.invalid && externo.
+    if (this.formDatosEmpleo.invalid && this.mostrarOtrosDatos) {
       this._alertServices.error(this._Mensajes.MSG025);
       return;
     }
@@ -1629,17 +1811,21 @@ export class InicioComponent extends GeneralComponent {
   }
 
   mostrarModalValidacion(): void {
+    if (this.bloqueoEdicionDocumentos) return;
+    this.mostrandoVistaPrevia = true;
     const documentosObligatorios: SolicitudDocumentoObligatorio[] = this.generarDocumentosObligatorios();
     const datosEmpleo: DatosEmpleo = this.transformarFormularioADatosEmpleo();
-    const constancias = this.documentosLocalStorageService.obtenerRefConstanciaCompleta();
-    const documentosConstancias = this.transformarDocumentosConstancia(constancias);
-    const especialidadesDocumentos = this.convertirTabNodes();
-    const data = {
+    // E04.07: const constancias = this.documentosLocalStorageService.obtenerRefConstanciaCompleta();
+    // E04.07: const documentosConstancias = this.transformarDocumentosConstancia(constancias);
+    // E04.08: const especialidadesDocumentos = this.convertirTabNodes();
+    const documentacionAcademica = this.generarVistaPreviaAcademica();
+    const data: VistaPreviaRegistro = {
       datosGenerales: this.datosGenerales,
       documentosObligatorios,
       datosEmpleo,
-      documentosConstancias,
-      especialidadesDocumentos
+    // E04.07: documentosConstancias,
+      // E04.08: especialidadesDocumentos
+      documentacionAcademica
     };
     this.dialogValidacionRef = this.dialogService.open(ModalValidacionMedicoComponent, {
       data, focusOnShow: false,
@@ -1656,7 +1842,13 @@ export class InicioComponent extends GeneralComponent {
     });
 
     this.dialogValidacionRef.onClose.subscribe((validacion) => {
+        this.mostrandoVistaPrevia = false;
         if (validacion?.finalizar) {
+          const mensaje = this.validarRequisitosAcademicos(true);
+          if (mensaje) {
+            this._alertServices.error(mensaje);
+            return;
+          }
           const solicitud: SolicitudGuardarDocumentacion = this.generarSolicitudGuardarDocumentacion();
           this.finalizarRegistro(solicitud);
         } else {
@@ -1666,31 +1858,63 @@ export class InicioComponent extends GeneralComponent {
     )
   }
 
-  convertirTabNodes(): { especialidad: string, especialidadMedica: string, tipoDocumento: string, guid: string, desInstitucionEgreso?: string }[] {
+  generarVistaPreviaAcademica(): DocumentacionAcademicaVistaPrevia {
+    const idGrupo = this.formDocumentosEspecialidad.get('grupoAcademico')?.value;
+    const grupo = this.gruposAcademicos.find(opcion => opcion.value === idGrupo);
+    const registros = this.registrosDocumentosEspecialidad();
+    // La validación existente exige una especialidad; no elegir una arbitraria si los datos son incoherentes.
+    const registro = registros.length === 1 ? registros[0] : null;
+    const clave = registro?.documentos[0]?.cveEspecialidad;
 
-    // Usamos flatMap para mapear y aplanar en una sola operación
-    return this.registrosDocumentosEspecialidad().flatMap(node => {
-      const especialidadPrincipal = node.especialidad;
-
-      return node.documentos.map(documento => {
-        const desInstitucionEgreso = this.obtenerInstitucionEgresoDocumento(documento);
-
-        return {
-          especialidad: especialidadPrincipal,
-          especialidadMedica: documento.especialidadMedica,
-          tipoDocumento: documento.tipoDocumento,
-          guid: documento.guid,
-          ...(desInstitucionEgreso ? {desInstitucionEgreso} : {})
-        };
-      });
-    });
+    return {
+      grupoAcademico: grupo && typeof idGrupo === 'number' ? {idGrupoAcademico: idGrupo, descripcion: grupo.label} : null,
+      especialidad: registro && clave ? {cveEspecialidad: clave, desEspecialidad: registro.especialidad} : null,
+      documentos: [...this.requisitosAcademicos].sort((primero, segundo) => primero.orden - segundo.orden)
+        .map(requisito => {
+          const documento = registro?.documentos.find(archivo => archivo.idDocumento === requisito.idTipoDocumentoEspecialidad);
+          const institucion = documento ? this.obtenerInstitucionEgresoDocumento(documento) : '';
+          return {
+            idTipoDocumentoEspecialidad: requisito.idTipoDocumentoEspecialidad,
+            descripcion: requisito.descripcion,
+            obligatorio: requisito.obligatorio,
+            refGuid: documento?.guid?.trim() || null,
+            ...(institucion ? {desInstitucionEgreso: institucion} : {})
+          };
+        })
+    };
   }
 
+  // E04.08: aplanado médico sustituido por una especialidad y requisitos del grupo; conservar implementación.
+//   convertirTabNodes(): { especialidad: string, especialidadMedica: string, tipoDocumento: string, guid: string, desInstitucionEgreso?: string }[] {
+//
+//     // Usamos flatMap para mapear y aplanar en una sola operación
+//     return this.registrosDocumentosEspecialidad().flatMap(node => {
+//       const especialidadPrincipal = node.especialidad;
+//
+//       return node.documentos.map(documento => {
+//         const desInstitucionEgreso = this.obtenerInstitucionEgresoDocumento(documento);
+//
+//         return {
+//           especialidad: especialidadPrincipal,
+//           especialidadMedica: documento.especialidadMedica,
+//           tipoDocumento: documento.tipoDocumento,
+//           guid: documento.guid,
+//           ...(desInstitucionEgreso ? {desInstitucionEgreso} : {})
+//         };
+//       });
+//     });
+//   }
+//
+
   finalizarRegistro(solicitud: SolicitudGuardarDocumentacion): void {
-    this._ConvocatoriaService.terminarRegistro(solicitud).subscribe({
+    if (this.bloqueoEdicionDocumentos) return;
+    this.procesandoRegistro = true;
+    this._ConvocatoriaService.terminarRegistro(solicitud).pipe(
+      finalize(() => this.procesandoRegistro = false)
+    ).subscribe({
       next: (data: ResponseGeneral) => {
         if (data.exito) {
-          // this.indice.update((value: number) => value + 1);
+          // this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
           this._alertServices.exito(this._Mensajes.MSG039)
           this.estatusPendienteDocumentacion = true;
           this.especialidadesPorEliminar = [];
@@ -1698,7 +1922,7 @@ export class InicioComponent extends GeneralComponent {
           this.documentosLocalStorageService.limpiar();
           this.desactivarForms();
           this.recargarInfo();
-          this.indice.update((value: number) => value + 1);
+          this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
           return;
         }
         this._alertServices.error(data.mensaje)
@@ -1710,10 +1934,14 @@ export class InicioComponent extends GeneralComponent {
   }
 
   guardarSegundaSeccion(solicitud: SolicitudGuardarDocumentacion): void {
-    this._ConvocatoriaService.guardarDatosDocumentosEscolares(solicitud).subscribe({
+    if (this.bloqueoEdicionDocumentos) return;
+    this.procesandoRegistro = true;
+    this._ConvocatoriaService.guardarDatosDocumentosEscolares(solicitud).pipe(
+      finalize(() => this.procesandoRegistro = false)
+    ).subscribe({
       next: (data: ResponseGeneral) => {
         if (data.exito) {
-          // this.indice.update((value: number) => value + 1);
+          // this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
           this.especialidadesPorEliminar = [];
           this.constanciasPorEliminar = [];
           this._alertServices.exito(this._Mensajes.MSG026);
@@ -1729,11 +1957,14 @@ export class InicioComponent extends GeneralComponent {
   }
 
   generarSolicitudGuardarDocumentacion(): SolicitudGuardarDocumentacion {
-    const externo: boolean = this.esPerfilExterno();
-    const constancias = this.documentosLocalStorageService.obtenerRefConstanciaCompleta();
+    // Condición anterior: const externo: boolean = this.esPerfilExterno();
+    // E04.07: const constancias = this.documentosLocalStorageService.obtenerRefConstanciaCompleta();
 
-    if (!externo) {
+    // Otros datos se muestran y guardan en ambos perfiles de enfermería.
+    // Condición anterior: if (!externo) {
+    if (!this.mostrarOtrosDatos) {
       return {
+        idGrupoAcademico: this.formDocumentosEspecialidad.get('grupoAcademico')?.value,
         datosPersonales: {
           idUsuario: this.userData?.idUsuario as number
         },
@@ -1743,57 +1974,70 @@ export class InicioComponent extends GeneralComponent {
       }
     }
     return {
+      idGrupoAcademico: this.formDocumentosEspecialidad.get('grupoAcademico')?.value,
       datosPersonales: {
         idUsuario: this.userData?.idUsuario as number
       },
       documentosObligatorios: this.generarDocumentosObligatorios(),
       especialidadesDocumentos: this.generarDocumentosEspecialidad(),
-      documentosConstancias: this.transformarDocumentosConstancia(constancias),
+    // E04.07: documentosConstancias: this.transformarDocumentosConstancia(constancias),
       datosEmpleo: this.transformarFormularioADatosEmpleo(),
       documentosEspecialidadesEliminar: this.especialidadesPorEliminar,
-      documentosConstanciasEliminar: this.constanciasPorEliminar
+    // E04.07: documentosConstanciasEliminar: this.constanciasPorEliminar
     }
   }
 
   generarDocumentosObligatorios(): SolicitudDocumentoObligatorio[] {
-    const refObligatorio1 = this.documentosLocalStorageService.obtenerRefGuid(1);
-    const refObligatorio2 = this.documentosLocalStorageService.obtenerRefGuid(2);
-    const refObligatorio3 = this.documentosLocalStorageService.obtenerRefGuid(3);
-    const registros: SolicitudDocumentoObligatorio[] = [
-      {
-        idDocumentoObligatorio: this.idDocumentoINE,
-        tipoDocumentoObligatorio: {
-          idDocumentoObligatorio: 1
-        },
-        documento: {
-          refGuid: refObligatorio1
-        }
-      },
-      {
-        idDocumentoObligatorio: this.idDocumentoTitulo,
-        tipoDocumentoObligatorio: {
-          idDocumentoObligatorio: 2,
-          desDocumentoObligatorio: "TITULO"
-        },
-        documento: {
-          refGuid: refObligatorio2
-        }
-      },
-      {
-        idDocumentoObligatorio: this.idDocumentoCedula,
-        tipoDocumentoObligatorio: {
-          idDocumentoObligatorio: 3,
-          desDocumentoObligatorio: "CEDULA PROFESIONAL"
-        },
-        documento: {
-          refGuid: refObligatorio3
-        }
-      }
-    ]
-    return registros.map((r: SolicitudDocumentoObligatorio) => {
-      if (!r.idDocumentoObligatorio) delete r.idDocumentoObligatorio
-      return r
-    })
+    //     const refObligatorio1 = this.documentosLocalStorageService.obtenerRefGuid(1);
+    //     const refObligatorio2 = this.documentosLocalStorageService.obtenerRefGuid(2);
+    //     const refObligatorio3 = this.documentosLocalStorageService.obtenerRefGuid(3);
+    //     const registros: SolicitudDocumentoObligatorio[] = [
+    //       {
+    //         idDocumentoObligatorio: this.idDocumentoINE,
+    //         tipoDocumentoObligatorio: {
+    //           idDocumentoObligatorio: 1
+    //         },
+    //         documento: {
+    //           refGuid: refObligatorio1
+    //         }
+    //       },
+    //       {
+    //         idDocumentoObligatorio: this.idDocumentoTitulo,
+    //         tipoDocumentoObligatorio: {
+    //           idDocumentoObligatorio: 2,
+    //           desDocumentoObligatorio: "TITULO"
+    //         },
+    //         documento: {
+    //           refGuid: refObligatorio2
+    //         }
+    //       },
+    //       {
+    //         idDocumentoObligatorio: this.idDocumentoCedula,
+    //         tipoDocumentoObligatorio: {
+    //           idDocumentoObligatorio: 3,
+    //           desDocumentoObligatorio: "CEDULA PROFESIONAL"
+    //         },
+    //         documento: {
+    //           refGuid: refObligatorio3
+    //         }
+    //       }
+    //     ]
+    //     return registros.map((r: SolicitudDocumentoObligatorio) => {
+    //       if (!r.idDocumentoObligatorio) delete r.idDocumentoObligatorio
+    //       return r
+    //     })
+    //   }
+    // E04.03: antes tipos médicos con IDs fijos 1/2/3 y descripciones TITULO/CEDULA.
+    // Se mantienen las posiciones locales y los IDs de documentos cargados para reemplazo.
+    if (this.documentosPersonales.length !== 3) {
+      throw new Error('No está configurado el catálogo de documentos personales.');
+    }
+    const idsCargados = [this.idDocumentoINE, this.idDocumentoTitulo, this.idDocumentoCedula];
+    return this.documentosPersonales.map((tipo, indice) => ({
+      ...(idsCargados[indice] ? {idDocumentoObligatorio: idsCargados[indice]} : {}),
+      tipoDocumentoObligatorio: {...tipo},
+      documento: {refGuid: this.documentosLocalStorageService.obtenerRefGuid(indice + 1)}
+    }));
   }
 
   generarDocumentosEspecialidad(): DocumentoEspecialidad[] {
@@ -1838,35 +2082,37 @@ export class InicioComponent extends GeneralComponent {
     const formValues = this.formDatosEmpleo.getRawValue();
 
     const indOtroEmpleo = (formValues.otroEmpleo === '1' ? 1 : 0) as 1 | 0;
-    const indMedicoSustituto = (formValues.sustituto === '1' ? 1 : 0) as 1 | 0;
+    // E04.07: const indMedicoSustituto = (formValues.sustituto === '1' ? 1 : 0) as 1 | 0;
     const idTipoInstitucion: 2 | 1 | null = formValues.tipoInstitucion ?? null
 
     let tipoInstitucion: TipoInstitucion | null = {idTipoInstitucion: idTipoInstitucion ?? 2}
 
-    const cveOoad = formValues.ooad || null;
-    let desOoad: string | null = null;
-
+    // E04.07: OOAD sólo pertenecía a sustituto08.
+//     const cveOoad = formValues.ooad || null;
+//     let desOoad: string | null = null;
+//
     if (idTipoInstitucion === null) {
       tipoInstitucion = null
     }
 
-    if (cveOoad) {
-      const ooadSeleccionado = this.ooad.find(item => item.value === cveOoad);
-      if (ooadSeleccionado) {
-        desOoad = ooadSeleccionado.label;
-      }
-    }
-
+    // E04.07: resolución OOAD omitida.
+//     if (cveOoad) {
+//       const ooadSeleccionado = this.ooad.find(item => item.value === cveOoad);
+//       if (ooadSeleccionado) {
+//         desOoad = ooadSeleccionado.label;
+//       }
+//     }
+//
     const horaInicio = formValues.horarioInicio ? dayjs.utc(formValues.horarioInicio).local().format('HH:mm') : null;
     const horaFin = formValues.horarioFin ? dayjs.utc(formValues.horarioFin).local().format('HH:mm') : null;
 
     return {
       indOtroEmpleo: indOtroEmpleo,
-      indMedicoSustituto: indMedicoSustituto,
+    // E04.07: indMedicoSustituto: indMedicoSustituto,
       tipoInstitucion: tipoInstitucion,
       nomEspecificacionInstitucion: formValues.nombreInstitucion || '',
-      cveOoad: cveOoad,
-      desOoad: desOoad,
+    // E04.07: cveOoad: cveOoad,
+    // E04.07: desOoad: desOoad,
       refJornadaInicio: horaInicio || null, // formato HH:MM
       refJornadaFin: horaFin || null,       // formato HH:MM
       diaSemanaInicio: {
@@ -1906,18 +2152,59 @@ export class InicioComponent extends GeneralComponent {
     return documentosProcesados;
   }
 
+  get nombreGrupoAcademico(): string {
+    return this.gruposAcademicos.find(grupo => grupo.value === this.formDocumentosEspecialidad.get('grupoAcademico')?.value)?.label ?? '';
+  }
+
+  tieneDocumentoAcademico(idTipo: number): boolean {
+    return this.registrosDocumentosEspecialidad().some(nodo => nodo.documentos.some(documento =>
+      documento.idDocumento === idTipo && !!documento.guid?.trim()));
+  }
+
+  validarRequisitosAcademicos(completa: boolean): string | null {
+    const esperados = this.nombreGrupoAcademico === 'Postécnico' ? 4 : this.nombreGrupoAcademico === 'Posgrado' ? 6 : 0;
+    if (!esperados || this.requisitosAcademicos.length !== esperados
+        || this.requisitosAcademicos.some(tipo => tipo.obligatorio !== 1)) {
+      return 'Selecciona un grupo académico con sus requisitos obligatorios configurados.';
+    }
+    const especialidades = this.registrosDocumentosEspecialidad();
+    if (especialidades.length !== 1 || !especialidades[0].documentos.length) {
+      return 'Carga documentos de una sola especialidad para guardar el avance.';
+    }
+    const permitidos = new Set(this.requisitosAcademicos.map(tipo => tipo.idTipoDocumentoEspecialidad));
+    if (permitidos.size !== esperados) return 'La configuración de requisitos académicos contiene tipos duplicados.';
+    const cargados = new Set<number>();
+    for (const documento of especialidades[0].documentos) {
+      if (!permitidos.has(documento.idDocumento) || !documento.guid?.trim()) {
+        return 'Cada PDF debe corresponder a un requisito del grupo académico.';
+      }
+      if (cargados.has(documento.idDocumento)) return 'Sólo se permite un PDF por tipo de documento académico.';
+      cargados.add(documento.idDocumento);
+    }
+    if (completa && cargados.size !== permitidos.size) {
+      return 'Faltan documentos académicos obligatorios: ' + this.requisitosAcademicos
+        .filter(tipo => !cargados.has(tipo.idTipoDocumentoEspecialidad)).map(tipo => tipo.descripcion).join(', ');
+    }
+    return null;
+  }
+
+  get documentacionAcademicaCompleta(): boolean {
+    return this.validarRequisitosAcademicos(true) === null;
+  }
+
   get banderaCargarDocumentacion() {
+    if (this.documentosPersonales.length !== 3) return true;
     const refObligatorio1 = this.documentosLocalStorageService.obtenerRefGuid(1);
     const refObligatorio2 = this.documentosLocalStorageService.obtenerRefGuid(2);
     const refObligatorio3 = this.documentosLocalStorageService.obtenerRefGuid(3);
     const especialidades = this.documentosLocalStorageService.obtenerRefGuidEspecialidad();
     const externo = this.esPerfilExterno();
-    const refConstancia1 = this.documentosLocalStorageService.obtenerRefConstancia(1);
-    const refConstancia2 = this.documentosLocalStorageService.obtenerRefConstancia(2);
-    const refConstancia3 = this.documentosLocalStorageService.obtenerRefConstancia(3);
+    // E04.09: const refConstancia1 = this.documentosLocalStorageService.obtenerRefConstancia(1);
+    // E04.09: const refConstancia2 = this.documentosLocalStorageService.obtenerRefConstancia(2);
+    // E04.09: const refConstancia3 = this.documentosLocalStorageService.obtenerRefConstancia(3);
 
 
-    if (this.estatusPendienteDocumentacion) {
+    if (this.bloqueoEdicionDocumentos) {
       return true;
     }
     if (!refObligatorio1) {
@@ -1929,27 +2216,32 @@ export class InicioComponent extends GeneralComponent {
     if (!refObligatorio3) {
       return true;
     }
-    if (refConstancia1 && !refConstancia1.nombre) {
-      return true;
-    }
-    if (refConstancia2 && !refConstancia2.nombre) {
-      return true;
-    }
-    if (refConstancia3 && !refConstancia3.nombre) {
-      return true;
-    }
+    // E04.09: caché de cursos no interviene en Guardar.
+//     if (refConstancia1 && !refConstancia1.nombre) {
+//       return true;
+//     }
+    // E04.09: caché de cursos no interviene en Guardar.
+//     if (refConstancia2 && !refConstancia2.nombre) {
+//       return true;
+//     }
+    // E04.09: caché de cursos no interviene en Guardar.
+//     if (refConstancia3 && !refConstancia3.nombre) {
+//       return true;
+//     }
 
     /*     const hasTipoInstitucion = this.formDatosEmpleo.get('tipoInstitucion')?.value;
         if(!hasTipoInstitucion){
 
           return true;
         } */
-    if (this.formDatosEmpleo.invalid && externo) {
+    // Condicion anterior: this.formDatosEmpleo.invalid && externo.
+    if (this.formDatosEmpleo.invalid && this.mostrarOtrosDatos) {
       return true;
     }
 
 
-    return especialidades.length === 0;
+    // return especialidades.length === 0; // E04.05: comprobar tipos/PDF/grupo al guardar avance.
+    return this.validarRequisitosAcademicos(false) !== null;
   }
 
   get refConstancia1() {
@@ -1991,22 +2283,23 @@ export class InicioComponent extends GeneralComponent {
       }
     });
 
-    form.get('sustituto')?.valueChanges.subscribe(value => {
-      if (!this.estatusPendienteDocumentacion) {
-        const isSustituto = value === '1'; // '1' = Sí
-
-        // Habilitar/Deshabilitar campo OOAD (Punto 5)
-        this.manejoValidaciones(form, 'ooad', isSustituto, isSustituto);
-
-        // Reevaluar la dependencia de Horario/Jornada
-        /* ooad ya no tendra control sobre los horarios y jornada por peticion*/
-        //this.actualizarHorarioJornadaState(form);
-      }
-    });
-
-    form.get('ooad')?.valueChanges.subscribe(() => {
-      //this.actualizarHorarioJornadaState(form);
-    });
+    // E04.07: suscripciones de sustituto/OOAD omitidas.
+//     form.get('sustituto')?.valueChanges.subscribe(value => {
+//       if (!this.estatusPendienteDocumentacion) {
+//         const isSustituto = value === '1'; // '1' = Sí
+//
+//         // Habilitar/Deshabilitar campo OOAD (Punto 5)
+//         this.manejoValidaciones(form, 'ooad', isSustituto, isSustituto);
+//
+//         // Reevaluar la dependencia de Horario/Jornada
+//         /* ooad ya no tendra control sobre los horarios y jornada por peticion*/
+//         //this.actualizarHorarioJornadaState(form);
+//       }
+//     });
+//
+//     form.get('ooad')?.valueChanges.subscribe(() => {
+//       //this.actualizarHorarioJornadaState(form);
+//     });
   }
 
   private manejarNombreInstitucionLogic(form: FormGroup, isOtroEmpleo: boolean): void {
@@ -2019,13 +2312,16 @@ export class InicioComponent extends GeneralComponent {
 
     // Es obligatorio si se habilita
     this.manejoValidaciones(form, 'nombreInstitucion', enable, enable);
+    // Conservar el maximo del formulario tambien al habilitar el campo.
+    control?.setValidators(enable ? [Validators.required, Validators.maxLength(200)] : [Validators.maxLength(200)]);
+    control?.updateValueAndValidity({emitEvent: false});
   }
 
   /*   private actualizarHorarioJornadaState(form: FormGroup): void {
 
       const tieneOtroEmpleo = form.get('otroEmpleo')?.value === '1';
-      const esSustituto = form.get('sustituto')?.value === '1';
-      const tieneOoad = !!form.get('ooad')?.value;
+      // E04.07: const esSustituto = form.get('sustituto')?.value === '1';
+      // E04.07: const tieneOoad = !!form.get('ooad')?.value;
 
       // Habilitar si: (Otro Empleo = Sí) O (Sustituto = Sí Y OOAD tiene valor)
       const enable = tieneOtroEmpleo || (esSustituto && tieneOoad);
@@ -2041,8 +2337,8 @@ export class InicioComponent extends GeneralComponent {
   private actualizarHorarioJornadaState(form: FormGroup): void {
 
     const tieneOtroEmpleo = form.get('otroEmpleo')?.value === '1';
-    const esSustituto = form.get('sustituto')?.value === '1';
-    const tieneOoad = !!form.get('ooad')?.value;
+    // E04.07: const esSustituto = form.get('sustituto')?.value === '1';
+    // E04.07: const tieneOoad = !!form.get('ooad')?.value;
 
     // Habilitar si: (Otro Empleo = Sí) O (Sustituto = Sí Y OOAD tiene valor)
     const enable = tieneOtroEmpleo;
@@ -2080,27 +2376,32 @@ export class InicioComponent extends GeneralComponent {
   obtenerDatosDocumentosEscolaridad(): void {
     const idusuario = this.userData?.idUsuario;
     if (!idusuario) return;
+    const solicitud = this.solicitudExpediente = (this.solicitudExpediente ?? 0) + 1;
     this._ConvocatoriaService.getDatosDocumentosEscolares(idusuario).subscribe({
       next: (response: any) => {
+        if (solicitud !== this.solicitudExpediente) return;
         if (!response.exito) return;
         const respuesta: RespuestaConsultaDocumentos = response.respuesta;
-        if (respuesta.participacion?.resultadoVerificacion) {
-          this.estatusPendienteDocumentacion = respuesta.participacion.resultadoVerificacion.estatusVerificacion.desEstatus === 'Pendiente';
-          const estatusVerificacion: number = respuesta.participacion.resultadoVerificacion.estatusVerificacion.idEstatusVerificacion;
-          this.estatusPendienteDocumentacion = [1, 3, 4].includes(estatusVerificacion);
-          if (this.estatusPendienteDocumentacion) {
-            this.desactivarForms();
-          }
-          this.estatusValidacionCompletada = [1, 3].includes(estatusVerificacion);
-          if (this.estatusValidacionCompletada) {
-            this.indice.update(() => 2);
-            this.estadoOfertaService.actualizarTab(this.indice());
-          }
-          this.estatusRevisionDocumentacion = [2].includes(estatusVerificacion);
-          if (this.estatusRevisionDocumentacion) {
-            this.desactivarFormsPrimeraSeccion();
-          }
-        }
+        // E04.09: lógica anterior conservada; ahora se centraliza y se rechazan estados desconocidos.
+//         if (respuesta.participacion?.resultadoVerificacion) {
+//           this.estatusPendienteDocumentacion = respuesta.participacion.resultadoVerificacion.estatusVerificacion.desEstatus === 'Pendiente';
+//           const estatusVerificacion: number = respuesta.participacion.resultadoVerificacion.estatusVerificacion.idEstatusVerificacion;
+//           this.estatusPendienteDocumentacion = [1, 3, 4].includes(estatusVerificacion);
+//           if (this.estatusPendienteDocumentacion) {
+//             this.desactivarForms();
+//           }
+//           this.estatusValidacionCompletada = [1, 3].includes(estatusVerificacion);
+//           if (this.estatusValidacionCompletada) {
+//             // this.indice.update(() => 2); // E04.02: oferta omitida.
+//             this.indice.set(1);
+//             this.estadoOfertaService.actualizarTab(this.indice());
+//           }
+//           this.estatusRevisionDocumentacion = [2].includes(estatusVerificacion);
+//           if (this.estatusRevisionDocumentacion) {
+//             this.desactivarFormsPrimeraSeccion();
+//           }
+//         }
+        // E04.10: this.actualizarEstadoRegistro(respuesta); aplicar después de restaurar los campos dependientes.
         if (respuesta.documentosObligatorios) {
           this.procesarDatosObligatoriosObtenidos(respuesta.documentosObligatorios);
         }
@@ -2108,44 +2409,87 @@ export class InicioComponent extends GeneralComponent {
           const especialidades = this.procesarDocumentosEspecialidades(respuesta.especialidadesDocumentos);
           this.documentosLocalStorageService.guardarRefGuidEspecialidad(especialidades);
           this.registrosDocumentosEspecialidad.update(() => especialidades);
+          this.restaurarSeleccionAcademica(respuesta);
         }
-        if (respuesta.documentosConstancias) {
-          this.procesarDocumentosContancias(respuesta.documentosConstancias);
-        }
+    // E04.07: cursos ya no se recuperan a la captura.
+//         if (respuesta.documentosConstancias) {
+//           this.procesarDocumentosContancias(respuesta.documentosConstancias);
+//         }
         if (respuesta.datosEmpleo) {
           this.cargarDatosEmpleoAlFormulario(respuesta.datosEmpleo);
         }
+        this.actualizarEstadoRegistro(respuesta);
       }
     });
   }
 
+  actualizarEstadoRegistro(respuesta: RespuestaConsultaDocumentos): void {
+    const bloqueadoAntes = this.estatusPendienteDocumentacion;
+    const resultado = respuesta.participacion?.resultadoVerificacion;
+    const estado = resultado?.estatusVerificacion?.idEstatusVerificacion;
+    this.estatusRevisionDocumentacion = estado === 2;
+    this.estatusPendienteDocumentacion = !!resultado && !this.estatusRevisionDocumentacion;
+    this.estatusValidacionCompletada = estado === 1 || estado === 3;
+    if (this.estatusPendienteDocumentacion) this.desactivarForms();
+    if (this.estatusRevisionDocumentacion) {
+      this.desactivarFormsPrimeraSeccion();
+      if (bloqueadoAntes) {
+        this.formDocumentosEspecialidad.enable({emitEvent: false});
+        this.formDatosEmpleo.enable({emitEvent: false});
+        const otroEmpleo = this.formDatosEmpleo.get('otroEmpleo')?.value === '1';
+        this.manejoValidaciones(this.formDatosEmpleo, 'tipoInstitucion', otroEmpleo, otroEmpleo);
+        this.manejarNombreInstitucionLogic(this.formDatosEmpleo, otroEmpleo);
+        this.actualizarHorarioJornadaState(this.formDatosEmpleo);
+      }
+    }
+    if (this.estatusValidacionCompletada) {
+      this.indice.set(1);
+      this.estadoOfertaService.actualizarTab(this.indice());
+    }
+  }
+
+  restaurarSeleccionAcademica(respuesta: RespuestaConsultaDocumentos): void {
+    if (!respuesta.idGrupoAcademico) return;
+    const especialidad = respuesta.especialidadesDocumentos?.[0]?.cveEspecialidad;
+    this.grupoAcademicoActual = respuesta.idGrupoAcademico;
+    this.formDocumentosEspecialidad.patchValue({grupoAcademico: respuesta.idGrupoAcademico,
+      especialidad: especialidad ?? null}, {emitEvent: false});
+    this.cambiarGrupoAcademico(respuesta.idGrupoAcademico);
+  }
+
   desactivarFormsPrimeraSeccion(): void {
-    this.formRegistro.disable();
-    this.formZonaInteres.disable();
+    // E04.10: this.formRegistro.disable(); emitir cambios al bloquear reiniciaba campos dependientes.
+    this.formRegistro.disable({emitEvent: false});
+    // E04.10: this.formZonaInteres.disable(); emitir cambios al bloquear reiniciaba campos dependientes.
+    this.formZonaInteres.disable({emitEvent: false});
   }
 
   desactivarForms(): void {
-    this.formDocumentosEspecialidad.disable();
-    this.formRegistro.disable();
-    this.formZonaInteres.disable()
-    this.formDatosEmpleo.disable();
+    // E04.10: this.formDocumentosEspecialidad.disable(); emitir cambios al bloquear reiniciaba campos dependientes.
+    this.formDocumentosEspecialidad.disable({emitEvent: false});
+    // E04.10: this.formRegistro.disable(); emitir cambios al bloquear reiniciaba campos dependientes.
+    this.formRegistro.disable({emitEvent: false});
+    // E04.10: this.formZonaInteres.disable(); emitir cambios al bloquear reiniciaba campos dependientes.
+    this.formZonaInteres.disable({emitEvent: false});
+    // E04.10: this.formDatosEmpleo.disable(); emitir cambios al bloquear reiniciaba campos dependientes.
+    this.formDatosEmpleo.disable({emitEvent: false});
   }
 
   procesarDatosObligatoriosObtenidos(datos: RespuestaDocumentosObligatorios[]): void {
-    const refObligatorio1 = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 1)?.documento.refGuid;
-    const refObligatorio2 = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 2)?.documento.refGuid;
-    const refObligatorio3 = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 3)?.documento.refGuid;
+    const refObligatorio1 = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === this.documentosPersonales[0]?.idDocumentoObligatorio)?.documento.refGuid;
+    const refObligatorio2 = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === this.documentosPersonales[1]?.idDocumentoObligatorio)?.documento.refGuid;
+    const refObligatorio3 = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === this.documentosPersonales[2]?.idDocumentoObligatorio)?.documento.refGuid;
     if (refObligatorio1) {
       this.obtenerDocumento(refObligatorio1, 'obligatorio', 1);
-      this.idDocumentoINE = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 1)?.idDocumentoObligatorio;
+      this.idDocumentoINE = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === this.documentosPersonales[0]?.idDocumentoObligatorio)?.idDocumentoObligatorio;
     }
     if (refObligatorio2) {
       this.obtenerDocumento(refObligatorio2, 'obligatorio', 2);
-      this.idDocumentoTitulo = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 2)?.idDocumentoObligatorio;
+      this.idDocumentoTitulo = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === this.documentosPersonales[1]?.idDocumentoObligatorio)?.idDocumentoObligatorio;
     }
     if (refObligatorio3) {
       this.obtenerDocumento(refObligatorio3, 'obligatorio', 3);
-      this.idDocumentoCedula = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 3)?.idDocumentoObligatorio;
+      this.idDocumentoCedula = datos.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === this.documentosPersonales[2]?.idDocumentoObligatorio)?.idDocumentoObligatorio;
     }
   }
 
@@ -2195,16 +2539,16 @@ export class InicioComponent extends GeneralComponent {
   cargarDatosEmpleoAlFormulario(datos: RespuestaDatosEmpleo): void {
 
     const otroEmpleoValue = datos.indOtroEmpleo?.toString() || '0';
-    const sustitutoValue = datos.indMedicoSustituto?.toString() || '0';
-    const ooadValue = datos.cveOoad || null;
+    // E04.07: const sustitutoValue = datos.indMedicoSustituto?.toString() || '0';
+    // E04.07: const ooadValue = datos.cveOoad || null;
 
     this.formDatosEmpleo.patchValue({
       // Combos Sí/No
       otroEmpleo: otroEmpleoValue,
-      sustituto: sustitutoValue,
+    // E04.07: sustituto: sustitutoValue,
 
       // OOAD
-      ooad: ooadValue,
+    // E04.07: ooad: ooadValue,
 
       // Tipo de Institución y Nombre
       tipoInstitucion: (datos.tipoInstitucion ? datos.tipoInstitucion.idTipoInstitucion : null) || null,
@@ -2279,6 +2623,7 @@ export class InicioComponent extends GeneralComponent {
   }
 
   eliminarDocumentosObligatorios(id: number) {
+    if (this.bloqueoEdicionDocumentos) return;
     this.documentosLocalStorageService.eliminarArchivoObligatorio(id);
     if (id === 1) {
       this.archivoINE = null;
@@ -2306,6 +2651,7 @@ export class InicioComponent extends GeneralComponent {
   }
 
   limpiarPrimeraSeccion() {
+    if (this.bloqueoEdicionPersonal) return;
     this.formRegistro.reset();
     this.formZonaInteres.reset();
     this.zonasInteres.set([]);
@@ -2316,21 +2662,35 @@ export class InicioComponent extends GeneralComponent {
   }
 
   limpiarSegundaSeccion() {
-    if (this.estatusPendienteDocumentacion) return;
-    this.eliminarConstancia(1);
-    this.eliminarConstancia(2);
-    this.eliminarConstancia(3);
+    if (this.bloqueoEdicionDocumentos) return;
+    // E04.07: this.eliminarConstancia(1);
+    // E04.07: this.eliminarConstancia(2);
+    // E04.07: this.eliminarConstancia(3);
     this.eliminarDocumentosObligatorios(1);
     this.eliminarDocumentosObligatorios(2);
     this.eliminarDocumentosObligatorios(3);
-    this.limpiarDocumentoEspecialidad();
-    this.formDatosEmpleo.reset({otroEmpleo: '0', sustituto: '0'});
+    // E04.06: conservar las bajas explícitas de los PDF persistidos al limpiar la sección.
+    this.registrosDocumentosEspecialidad().forEach(especialidad => {
+      especialidad.documentos.forEach(documento => {
+        const id = documento.idDocumentoEspecialidad;
+        if (id && !this.especialidadesPorEliminar.includes(id)) {
+          this.especialidadesPorEliminar.push(id);
+        }
+      });
+    });
+    // E04.09: vaciar antes de recalcular tipos disponibles.
     this.registrosDocumentosEspecialidad.update(() => []);
+    this.limpiarDocumentoEspecialidad();
+    // E04.07: this.formDatosEmpleo.reset({otroEmpleo: '0', sustituto: '0'});
+    this.formDatosEmpleo.reset({otroEmpleo: '0'});
+    // E04.09: this.registrosDocumentosEspecialidad.update(() => []);
     this.documentosLocalStorageService.limpiar();
   }
 
   cambioDeSeccion($event: any) {
-    if ($event === 2 && !this.estatusValidacionCompletada) {
+    // E04.02: sólo información personal y documentación; rechazar índices fuera del flujo.
+    // Condición anterior: if ($event === 2 && !this.estatusValidacionCompletada) {
+    if (!Number.isInteger($event) || $event < 0 || $event >= this.steps.length) {
       return;
     }
     if ($event === 1) {
@@ -2346,12 +2706,13 @@ export class InicioComponent extends GeneralComponent {
       } = this.datosGenerales;
 
       //SE AGREGA VALIDACION PARA DETERMINAR SI YA SE GUARDO EN BASE LA PRIMERA SECCION DE DATOS GENERALES
-      if (!datosContacto.idDatoContacto || !datosResidenciaActual) {
+      if (!datosContacto?.idDatoContacto || !datosResidenciaActual) {
         this._alertServices.alerta("Recuerde completar los datos del formulario y guardar antes de pasar a la siguiente sección.");
         return;
       }
 
-      if (!this.blnFotoGuardada || this.zonasInteres().length == 0) {
+      // E04.02: condición anterior: !this.blnFotoGuardada || this.zonasInteres().length == 0
+      if (!this.blnFotoGuardada) {
         this._alertServices.alerta("Recuerde completar los datos del formulario y guardar antes de pasar a la siguiente sección.");
         return
       }

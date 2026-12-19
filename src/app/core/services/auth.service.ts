@@ -5,9 +5,9 @@ import {Payload} from '@models/payload.interface';
 import {Router} from '@angular/router';
 import {HttpClient} from '@angular/common/http';
 import {Inject, inject, Injectable} from '@angular/core';
-import {environment} from '@env/environment.development';
+import {environment} from '@env/environment';
 import {Login} from '@models/login';
-import {BehaviorSubject, map, Observable, of, Subject, tap} from 'rxjs';
+import {BehaviorSubject, map, Observable, of, Subject, Subscription, tap} from 'rxjs';
 import {CME_TOKEN} from '@utils/constants';
 import {UserIdleService} from 'angular-user-idle';
 import {TIEMPO_MAXIMO_SESION} from '@utils/tokens';
@@ -24,6 +24,8 @@ export class AuthService {
   private readonly URL_ACTUALIZAR_CONTRASENIA: string = 'cambio-contrasena';
   private mostrarAlertaSesionInactivaSubject = new Subject<boolean>();
   mostrarAlertaSesionInactivaS: Observable<boolean> = this.mostrarAlertaSesionInactivaSubject.asObservable();
+
+  private temporizadorSubs = new Subscription();
 
   private readonly usuarioSesionSubject = new BehaviorSubject<SesionUser | null>(null);
 
@@ -60,7 +62,15 @@ export class AuthService {
   recuperarSesionAlRecargarPagina() {
     const token: string | null = localStorage.getItem(CME_TOKEN);
     if (token) {
-      this.settearSession(token);
+      try {
+        if (new JwtHelperService().isTokenExpired(token)) {
+          this.cerrarSesion();
+          return;
+        }
+        this.settearSession(token);
+      } catch {
+        this.cerrarSesion();
+      }
     } else {
       if (this.router.url != "/publico/crear-cuenta") this.cerrarSesion();
     }
@@ -97,7 +107,8 @@ export class AuthService {
         indPerfilInterno: payload.indPerfilInterno,
         fechaRegistro: payload.fechaRegistro,
         refPasaporte: payload.refPasaporte,
-        refFolio: payload?.refFolio,
+        // E03.07: refFolio: payload?.refFolio; identificación por matrícula.
+        refFolio: '',
         menu: payload.menu,
         modulos: payload.modulos,
         url: payload.url
@@ -109,6 +120,7 @@ export class AuthService {
 
   cerrarSesion() {
     localStorage.clear();
+    sessionStorage.clear();
     this.usuarioService.clearUser();
     this.svgAnimationService.destroy();
     this.usuarioSesionSubject.next(null);
@@ -139,13 +151,15 @@ export class AuthService {
 
 
   iniciarTemporizadorSesion(): void {
+    this.detenerTemporizadorSesion();
+    this.temporizadorSubs = new Subscription();
     this.userIdleService.startWatching(); // Inicia el temporizador de inactividad
-    this.userIdleService.onTimerStart().subscribe(count => {
+    this.temporizadorSubs.add(this.userIdleService.onTimerStart().subscribe(count => {
       if (count === this.tiempoSesion.mostrarAlertaCuandoFalten / 60) {
         this.mostrarAlertaSesionInactivaSubject.next(true); // Muestra la alerta
       }
-    });
-    this.userIdleService.onTimeout().subscribe(() => this.cerrarSesion());
+    }));
+    this.temporizadorSubs.add(this.userIdleService.onTimeout().subscribe(() => this.cerrarSesion()));
   }
 
   resetearTemporizadorSesion(): void {
@@ -154,6 +168,7 @@ export class AuthService {
   }
 
   detenerTemporizadorSesion(): void {
+    this.temporizadorSubs.unsubscribe();
     this.userIdleService.stopWatching(); // Detiene el temporizador
   }
 

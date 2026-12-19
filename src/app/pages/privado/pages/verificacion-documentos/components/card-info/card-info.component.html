@@ -2,7 +2,7 @@
   <btn-regresar [ruta]="ruta"/>
   <h3 class="titulo-seccion">Módulo de verificación de documentos</h3>
 </div>
-<p-card class="mx-2 empty-border" [header]="'Información del médico aspirante'">
+<p-card class="mx-2 empty-border" [header]="'Información del aspirante'">
   <div class="flex align-items-center p-3 flex-wrap imagen-seccion">
     <div class="flex align-items-center w-full md:w-auto gap-4">
       <div class="flex align-items-center justify-content-center
@@ -54,10 +54,12 @@
             <span class="acciones-tabla">Matrícula</span>
             <p>{{ datosPersonales.cveMatricula }}</p>
           }
-          @if (datosPersonales.refFolio) {
+          <!-- E03.07: bloque heredado de folio conservado.
+@if (datosPersonales.refFolio) {
             <span class="acciones-tabla">Folio</span>
             <p>{{ datosPersonales.refFolio }}</p>
           }
+-->
         </div>
         <div class="detalle-aspirante lg:col-4 col-4">
           <span class="acciones-tabla">Especialidad</span>

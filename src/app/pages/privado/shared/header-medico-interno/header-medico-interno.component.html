@@ -1,7 +1,8 @@
 <section class="flex flex-column bg-header-medico">
   <article class="flex flex-row p-4">
       <span class="flex-column">
-        <p class="m-1 label-medico">Nombre del médico</p>
+        <!-- E04.01: etiqueta anterior conservada: Nombre del médico -->
+        <p class="m-1 label-medico">Nombre del aspirante</p>
         <strong
           class="m-1 nombre-medico">{{ userData()?.nomNombre }} {{ userData()?.nomApellidoPaterno }} {{ userData()?.nomApellidoMaterno }}</strong>
       </span>
@@ -15,10 +16,13 @@
           @if (userData()?.cveMatricula) {
             <p class="m-2 label-campo">Matrícula</p>
             <strong class="m-2 texto-campo">{{ userData()?.cveMatricula }}</strong>
-          } @else if (userData()?.refFolio) {
+          }
+          <!-- E03.07: alternativa de folio conservada, identificación por matrícula.
+          @if (userData()?.refFolio) {
             <p class="m-2 label-campo">Folio</p>
             <strong class="m-2 texto-campo">{{ userData()?.refFolio }}</strong>
           }
+          -->
         </div>
         <div class="flex flex-column justify-content-center mr-0 md:mr-5">
           @if (userData()?.refCurp) {

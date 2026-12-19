@@ -28,7 +28,7 @@ export class Mensajes {
   public MSG037: string = 'La información está incompleta, favor de verificar.';
   public MSG039: string = '¡Registro exitoso!. Te hemos enviado un correo con los detalles. No olvides revisarlo.';
   public MSG041: string = 'Actualmente no hay plazas ofertadas vacantes disponibles. Por favor, consulta más adelante.';
-  public MSG043: string = 'No se encontró matrícula/folio.';
+  public MSG043: string = 'No se encontró matrícula.';
   public MSG044: string = 'No hay plazas disponibles.';
   public MSG047: string = 'Se realizó la asignación de sustitución 08.';
   public MSG048: string = '¿Estás seguro de realizar un cambio de rama?';

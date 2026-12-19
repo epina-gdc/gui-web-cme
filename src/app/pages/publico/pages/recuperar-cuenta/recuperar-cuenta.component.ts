@@ -76,29 +76,33 @@ export class RecuperarCuentaComponent {
     const solicitud: SolicitudCambioContrasenia = this.generarSolicitudRecuperacionContrasenia();
     this.authService.solicitarCambioPass(solicitud).subscribe({
       next: (respuesta) => {
-        void this.router.navigate(['/iniciar-sesion']);
+        if (!respuesta.exito) {
+          this.alertaService.error(respuesta.mensaje);
+          return;
+        }
+        void this.router.navigate(['/publico/inicio-sesion']);
          setTimeout(() => {
             this.alertaService.exito(this.mensajes.MSG017);
         }, 700)
       },
       error: (error) => {
-        if (error.error.mensaje === 'Usuario no encontrado.') {
+        if (error.error?.mensaje === 'Usuario no encontrado.') {
           this.alertaService.error(this.mensajes.MSG018);
           return;
         }
-        if (!error.error.mensaje) {
+        if (!error.error?.mensaje) {
           this.alertaService.error('Ocurrió un error, por favor intente más tarde.');
           return;
         }
-        this.alertaService.error(error.error.mensaje);
+        this.alertaService.error(error.error?.mensaje);
       },
     });
   }
 
   generarSolicitudRecuperacionContrasenia(): SolicitudCambioContrasenia {
     return {
-      refCurp: this.formRecuperarCuenta.get('curp')?.value,
-      refEmail: this.formRecuperarCuenta.get('correoPersonal')?.value
+      refCurp: this.formRecuperarCuenta.get('curp')?.value?.trim().toUpperCase(),
+      refEmail: this.formRecuperarCuenta.get('correoPersonal')?.value?.trim().toLowerCase()
     }
   }
 

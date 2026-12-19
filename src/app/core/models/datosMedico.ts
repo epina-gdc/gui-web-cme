@@ -132,3 +132,28 @@ export class AreaMedicaData{
 export class RenapoData{
 
 }
+
+export interface ConsultaSiap {
+  matricula: string;
+  nombre: string;
+  primerApellido: string;
+  segundoApellido: string;
+  curp: string;
+  rfc: string;
+  nss?: string;
+  tipoContratacion: string;
+  estatus: string;
+  cveCategoria: string;
+  cvePuesto?: string;
+  cveMarcaOcupacion: string;
+}
+
+export interface ValidacionMatriculaRequest {
+  matricula: string;
+  idPerfil: number;
+}
+
+export interface ValidacionMatriculaResponse {
+  siapData: ConsultaSiap;
+  requiereFolio: boolean;
+}

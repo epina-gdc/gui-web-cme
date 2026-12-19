@@ -1,4 +1,5 @@
 export interface SolicitudGuardarDocumentacion {
+  idGrupoAcademico: number,
   datosPersonales: {
     idUsuario: number
   },
@@ -14,7 +15,8 @@ export interface SolicitudDocumentoObligatorio {
   idDocumentoObligatorio?: number,
   tipoDocumentoObligatorio: {
     idDocumentoObligatorio: number
-    desDocumentoObligatorio?: "TITULO" | "CEDULA PROFESIONAL"
+    // E04.03: antes "TITULO" | "CEDULA PROFESIONAL"; descripción del catálogo personal.
+    desDocumentoObligatorio?: string
   },
   documento: {
     refGuid: string
@@ -49,11 +51,11 @@ export interface DocumentoConstancia {
 
 export interface DatosEmpleo {
   indOtroEmpleo: 1 | 0,
-  indMedicoSustituto: 1 | 0,
+  indMedicoSustituto?: 1 | 0, // E04.07: compatibilidad; captura omitida.
   tipoInstitucion: TipoInstitucion | null,
   nomEspecificacionInstitucion: string | null,
-  cveOoad: string | null,
-  desOoad: string | null,
+  cveOoad?: string | null,
+  desOoad?: string | null,
   refJornadaInicio: string | null,
   refJornadaFin: string | null,
   diaSemanaInicio: {

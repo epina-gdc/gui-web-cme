@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '@env/environment.development';
 import { Observable, throwError } from 'rxjs';
@@ -165,7 +165,8 @@ export class ConvocatoriaService {
   guardarDatosGenerales(aspirante: DatosGeneralesRequest): Observable<any> {
     let ruta = `${this.serverEndPointURLConvocatoria}/aspirante/datos-generales`;
     return this.http.post<any>(ruta, aspirante, { headers: this.header }).pipe(
-      catchError(this.handleError),
+      // E04.09: catchError(this.handleError), // perdía contexto/respuesta en errores HTTP.
+      catchError(error => this.normalizarErrorRegistro(error)),
       map((response: any) => {
         return response;
       })
@@ -175,7 +176,8 @@ export class ConvocatoriaService {
   guardarDatosDocumentosEscolares(solicitud: SolicitudGuardarDocumentacion): Observable<any> {
     let ruta = `${this.serverEndPointURLConvocatoria}/aspirante/datos-documentos-escolaridad`;
     return this.http.post<any>(ruta, solicitud, { headers: this.header }).pipe(
-      catchError(this.handleError),
+      // E04.09: catchError(this.handleError), // perdía contexto/respuesta en errores HTTP.
+      catchError(error => this.normalizarErrorRegistro(error)),
       map((response: any) => {
         return response;
       })
@@ -185,7 +187,8 @@ export class ConvocatoriaService {
   terminarRegistro(solicitud: SolicitudGuardarDocumentacion): Observable<any> {
     let ruta = `${this.serverEndPointURLConvocatoria}/aspirante/finalizar-datos-documentos-escolaridad`;
     return this.http.post<any>(ruta, solicitud, { headers: this.header }).pipe(
-      catchError(this.handleError),
+      // E04.09: catchError(this.handleError), // perdía contexto/respuesta en errores HTTP.
+      catchError(error => this.normalizarErrorRegistro(error)),
       map((response: any) => {
         return response;
       })
@@ -512,6 +515,13 @@ export class ConvocatoriaService {
         return response;
       })
     );
+  }
+
+  private normalizarErrorRegistro(error: HttpErrorResponse): Observable<never> {
+    const respuesta: ResponseGeneral = error.error?.mensaje ? error.error
+      : {exito: false, mensaje: 'No fue posible procesar el registro. Intenta nuevamente.'};
+    // El componente conserva su captura y presenta una sola alerta.
+    return throwError(() => respuesta);
   }
 
   private handleError(error: ResponseGeneral) {

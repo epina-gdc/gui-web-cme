@@ -4,24 +4,32 @@
  */
 import {HttpClient, HttpErrorResponse, HttpHeaders} from '@angular/common/http';
 import {inject, Injectable} from '@angular/core';
-import {environment} from '@env/environment.development';
+import {environment} from '@env/environment';
 import {
   EvaluacionReingreso,
   EvaluarReingresoRequest,
   RegistroCurpRequest,
   RegistroInternoRequest,
   RegistroPasaporteRequest,
-  RespuestaReingreso
+  RespuestaReingreso,
+  ValidacionMatriculaRequest,
+  ValidacionMatriculaResponse
 } from '@models/datosMedico';
 import {Observable, throwError} from 'rxjs';
 import {catchError, map} from 'rxjs/operators';
 
+import {HttpRespuesta} from '@models/http-respuesta.interface';
+import {FiltroEspecialidadEnfermeria} from '@models/catalogos-enfermeria.interface';
 import {AlertService} from './alert.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class RegistroMedicoService {
+  getDatosLaboralesEnfermeria(idUsuario: number): Observable<HttpRespuesta<FiltroEspecialidadEnfermeria>> {
+    return this.http.get<HttpRespuesta<FiltroEspecialidadEnfermeria>>(
+      `${this.serverEndPointURRegistro}/registro/usuarios/${idUsuario}/datos-laborales`, {headers: this.header});
+  }
   private readonly VERSION_API: string = '/v1/';
   private readonly serverEndPointURL = environment.api.apiCatalogos + this.VERSION_API;
   private readonly serverEndPointURRegistro = environment.api.apiRegistro;
@@ -90,10 +98,10 @@ export class RegistroMedicoService {
     );
   }
 
-  getDatosByMatricula(datos: any): Observable<any> {
-    return this.http.post<any>(`${this.serverEndPointURRegistro}/validacion/medico-interno`, datos, { headers: this.header }).pipe(
+  getDatosByMatricula(datos: ValidacionMatriculaRequest): Observable<HttpRespuesta<ValidacionMatriculaResponse>> {
+    return this.http.post<HttpRespuesta<ValidacionMatriculaResponse>>(`${this.serverEndPointURRegistro}/validacion/medico-interno`, datos, { headers: this.header }).pipe(
       catchError(this.handleError),
-      map((response: any) => {
+      map((response: HttpRespuesta<ValidacionMatriculaResponse>) => {
         return response;
       })
     );

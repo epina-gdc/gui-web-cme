@@ -18,7 +18,7 @@
         <section class="flex flex-wrap">
           <article class="lg:col-3 col-12 flex flex-row mb-4 lg:mb-0 justify-content-center">
             <p class="field-label">Fotografía</p>
-            <upload-photo [disableUpload]="estatusPendienteDocumentacion || estatusRevisionDocumentacion"
+            <upload-photo [disableUpload]="bloqueoEdicionPersonal"
                           (fileSelected)="onFileSelected($event)"
                           [clearOnFailedSave]="needsCleanup"
                           [existingFile]="defaultFile" (cleanupDone)="onCleanupDone()" class="mt-6"/>
@@ -308,6 +308,7 @@
         </article>
       </p-card>
 
+      <!-- E04.02: zona de interés omitida del registro; implementación conservada.
       <p-card class="mx-2 empty-border" [header]="'Zona de Interés Laboral'">
         <div class="flex align-items-center gap-4 px-2 py-4">
           <i class="pi pi-exclamation-circle" style="color: #dfd210; font-size: 2rem; transform: rotate(180deg);"></i>
@@ -386,13 +387,14 @@
           </ng-template>
         </p-table>
       </p-card>
+      -->
 
       <div class="flex flex-row justify-content-end gap-3">
         @if (!estatusPendienteDocumentacion && !estatusRevisionDocumentacion) {
           <p-button type="button" variant="outlined" (click)="limpiarPrimeraSeccion()" label="Limpiar formulario"
-                    [disabled]="estatusPendienteDocumentacion"/>
+                    [disabled]="bloqueoEdicionDocumentos"/>
           <p-button type="button"
-                    [disabled]="formRegistro.invalid || estatusPendienteDocumentacion || validarIndicadores()"
+                    [disabled]="formRegistro.invalid || bloqueoEdicionPersonal || validarIndicadores()"
                     label="Guardar"
                     (click)="siguientePasoStepper()"/>
           <!--<p-button type="button"  label="Guardar" (click)="saveDatosGenerales()"/>-->
@@ -403,58 +405,69 @@
     </form>
   }
   @case (1) {
-    <p-card class="mx-2 empty-border" [header]="'Documentos Obligatorios'">
+    <p-card class="mx-2 empty-border" [header]="'Documentos personales'">
       <article class="flex flex-row flex-wrap">
         <div class="lg:col-3 col-12">
           <div class="flex justify-content-between mb-1">
-            <p class="field-label">Identificación oficial (INE o Pasaporte)</p>
+            <p class="field-label">{{ nombresDocumentosPersonales[0] }}</p>
             <p class="label-obligatorio">Obligatorio</p>
           </div>
           <upload-document (fileSelected)="procesarArchivoObligatorio($event, 1)" [existingFile]="archivoINE"
                            (fileRemoved)="eliminarArchivoObligatorio(1)"
                            (fileDownload)="obtenerGuidDocumento($event, 'obligatorio', 1)"
-                           [disabled]="estatusPendienteDocumentacion" idArchivo="INE"/>
+                           [disabled]="bloqueoEdicionDocumentos || documentosPersonales.length !== 3" idArchivo="INE"/>
         </div>
         <div class="lg:col-3 col-12">
           <div class="flex justify-content-between mb-1">
-            <p class="field-label">Título de Medicina General</p>
+            <!-- E04.03: etiqueta anterior Título de Medicina General. -->
+            <p class="field-label">{{ nombresDocumentosPersonales[1] }}</p>
             <p class="label-obligatorio">Obligatorio</p>
           </div>
           <upload-document (fileSelected)="procesarArchivoObligatorio($event, 2)" [existingFile]="archivoTitulo"
                            (fileRemoved)="eliminarArchivoObligatorio(2)"
                            (fileDownload)="obtenerGuidDocumento($event, 'obligatorio', 2)"
-                           [disabled]="estatusPendienteDocumentacion" idArchivo="titulo"/>
+                           [disabled]="bloqueoEdicionDocumentos || documentosPersonales.length !== 3" idArchivo="titulo"/>
         </div>
         <div class="lg:col-3 col-12">
           <div class="flex justify-content-between mb-1">
-            <p class="field-label">Cédula Profesional de Medicina General
-            </p>
+            <!-- E04.03: etiqueta anterior Cédula Profesional de Medicina General. -->
+            <p class="field-label">{{ nombresDocumentosPersonales[2] }}</p>
             <p class="label-obligatorio">Obligatorio</p>
           </div>
           <upload-document (fileSelected)="procesarArchivoObligatorio($event, 3)" [existingFile]="archivoCedula"
                            (fileRemoved)="eliminarArchivoObligatorio(3)"
                            (fileDownload)="obtenerGuidDocumento($event, 'obligatorio', 3)"
-                           [disabled]="estatusPendienteDocumentacion" idArchivo="cedula"/>
+                           [disabled]="bloqueoEdicionDocumentos || documentosPersonales.length !== 3" idArchivo="cedula"/>
         </div>
       </article>
     </p-card>
 
-    <p-card class="mx-2 empty-border" [header]="'Documentos de Especialidad y/o Subespecialidad'">
+    <p-card class="mx-2 empty-border" [header]="'Documentación académica'">
       <div class="flex align-items-center gap-4 px-2 py-4">
         <i class="pi pi-exclamation-circle" style="color: #BC955C; font-size: 2rem"></i>
-        <em class="info-em-texto">Indica hasta 3 especialidades o subespecialidades y carga el documento de cada una de
-          éstas.</em>
+        <!-- E04.04: Indica hasta 3 especialidades o subespecialidades y carga el documento de cada una de éstas. -->
+        <em class="info-em-texto">Selecciona Postécnico o Posgrado y una especialidad permitida para tu perfil. Carga un PDF por tipo de documento.</em>
       </div>
       <form [formGroup]="formDocumentosEspecialidad">
         <article class="flex flex-row flex-wrap">
           <div class="lg:col-3 col-12">
             <div class="flex justify-content-between mb-1">
-              <p class="field-label">Especialidad o Subespecialidad</p>
+              <label class="field-label" for="grupoAcademico">Grupo académico</label>
+              <p class="label-obligatorio">Obligatorio</p>
+            </div>
+            <p-select [options]="gruposAcademicos" formControlName="grupoAcademico" inputId="grupoAcademico"
+                      optionLabel="label" optionValue="value" placeholder="Selecciona Postécnico o Posgrado" class="w-full"/>
+          </div>
+          <div class="lg:col-3 col-12">
+            <div class="flex justify-content-between mb-1">
+              <!-- E04.04: Especialidad o Subespecialidad -->
+              <p class="field-label">Especialidad</p>
               <p class="label-obligatorio">Obligatorio</p>
             </div>
             <p-select [options]="especialidades" optionLabel="label" optionValue="value" [filter]="true"
                       [filterBy]="'label'"
-                      placeholder="Selecciona opción" formControlName="especialidad" class="w-full"/>
+                      placeholder="Selecciona opción" formControlName="especialidad" class="w-full"
+                      [readonly]="!especialidadesDisponibles || cargandoEspecialidades"/>
           </div>
           <div class="lg:col-3 col-12">
             <div class="flex justify-content-between mb-1">
@@ -486,17 +499,37 @@
               <p class="label-obligatorio">Obligatorio</p>
             </div>
             <upload-document idArchivo="especialidad" (fileSelected)="procesarArchivoEspecializacion($event)"
-                             [disabled]="estatusPendienteDocumentacion"/>
+                             [disabled]="bloqueoEdicionDocumentos"/>
           </div>
           <div class="lg:col-3 col-12 flex justify-content-start align-items-center">
             @if (!estatusPendienteDocumentacion) {
               <p-button label="Agregar" icon="cme-plus" iconPos="right"
-                        [disabled]="formDocumentosEspecialidad.invalid || !documentoEspecialidad || estatusPendienteDocumentacion"
+                        [disabled]="formDocumentosEspecialidad.invalid || !documentoEspecialidad || bloqueoEdicionDocumentos"
                         [text]="true" (click)="subirDocumentoyObtenerGuid()"/>
             }
           </div>
         </article>
       </form>
+
+      @if (requisitosAcademicos.length) {
+        <article class="mx-3 my-3">
+          <p class="field-label">Requisitos de {{ nombreGrupoAcademico }}: todos obligatorios, un PDF por tipo.</p>
+          @if (nombreGrupoAcademico === 'Postécnico') {
+            <p class="info-em-texto">El certificado o constancia de calificaciones y el diploma de la especialidad deben integrarse en un solo PDF para el primer requisito.</p>
+          }
+          <p-table [value]="requisitosAcademicos">
+            <ng-template pTemplate="header">
+              <tr><th scope="col">Tipo de documento obligatorio</th><th scope="col">Estado</th></tr>
+            </ng-template>
+            <ng-template pTemplate="body" let-requisito>
+              <tr>
+                <td>{{ requisito.descripcion }}</td>
+                <td>{{ tieneDocumentoAcademico(requisito.idTipoDocumentoEspecialidad) ? 'Cargado' : 'Pendiente' }}</td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </article>
+      }
 
       @if (registrosDocumentosEspecialidad().length === 0) {
         <article class="mx-3">
@@ -534,7 +567,7 @@
                         <td>
                           @if (!estatusPendienteDocumentacion) {
                             <p-button icon="cme-trash" [text]="true" severity="danger" [style]="{'font-size': '2.0rem'}"
-                                      (click)="eliminarDocumento(documento.especialidadMedica, documento.tipoDocumento)"/>
+                                      [disabled]="bloqueoEdicionDocumentos" (click)="eliminarDocumento(documento.especialidadMedica, documento.tipoDocumento)"/>
                           }
                         </td>
                       </tr>
@@ -554,6 +587,8 @@
       }
     </p-card>
 
+<!-- E04.07: cursos omitidos; conservar implementación. -->
+<!--
     @if (perfilExterno) {
       <p-card class="mx-2 empty-border" [header]="'Constancias de cursos de educación permanente en salud'">
         <div class="flex align-items-center gap-4 px-2 py-4">
@@ -571,7 +606,9 @@
                              [maxFileSize]="52428800" (fileRemoved)="eliminarConstancia(1)"
                              (fileDownload)="obtenerGuidDocumento($event, 'constancia', 1)"
                              [existingFile]="archivoConstancia1" [disabled]="estatusPendienteDocumentacion"/>
-            <!-- <p class="leyenda-documento my-2">El sistema solo permite adjuntar hasta 3 archivos</p> -->
+
+--><!-- <p class="leyenda-documento my-2">El sistema solo permite adjuntar hasta 3 archivos</p> --><!--
+
             <div class="flex justify-content-between mb-1">
               <p class="field-label">Nombre de la constancia</p>
               <p class="label-obligatorio">Obligatorio</p>
@@ -592,7 +629,9 @@
                              (fileDownload)="obtenerGuidDocumento($event, 'constancia', 2)"
                              [existingFile]="archivoConstancia2"
                              [disabled]="estatusPendienteDocumentacion"/>
-            <!-- <p class="leyenda-documento my-2">El sistema solo permite adjuntar hasta 3 archivos</p> -->
+
+--><!-- <p class="leyenda-documento my-2">El sistema solo permite adjuntar hasta 3 archivos</p> --><!--
+
             <div class="flex justify-content-between mb-1">
               <p class="field-label">Nombre de la constancia</p>
               <p class="label-obligatorio">Obligatorio</p>
@@ -611,7 +650,9 @@
                              [maxFileSize]="52428800" (fileRemoved)="eliminarConstancia(3)"
                              (fileDownload)="obtenerGuidDocumento($event, 'constancia', 3)"
                              [existingFile]="archivoConstancia3" [disabled]="estatusPendienteDocumentacion"/>
-            <!-- <p class="leyenda-documento my-2">El sistema solo permite adjuntar hasta 3 archivos</p> -->
+
+--><!-- <p class="leyenda-documento my-2">El sistema solo permite adjuntar hasta 3 archivos</p> --><!--
+
             <div class="flex justify-content-between mb-1">
               <p class="field-label">Nombre de la constancia</p>
               <p class="label-obligatorio">Obligatorio</p>
@@ -625,9 +666,12 @@
       </p-card>
     }
 
-    @if (perfilExterno) {
+
+-->
+    <!-- Otros datos aplica a ambos perfiles de enfermeria; antes @if (perfilExterno). -->
+    @if (mostrarOtrosDatos) {
       <p-card class="mx-2 empty-border"
-              [header]="perfilExterno ? 'Otros Datos' : 'Datos de empleo'">
+              [header]="'Otros Datos'">
         <form [formGroup]="formDatosEmpleo">
           <article class="grid-datos-empleo">
             <div class="px-2">
@@ -643,6 +687,8 @@
                 }
               </div>
             </div>
+<!-- E04.07: sustituto08 y OOAD dependiente omitidos. -->
+<!--
             <div class="px-2">
               <p class="field-label">¿Eres sustituto 08 IMSS?</p>
               <div class="flex flex-wrap gap-2">
@@ -667,6 +713,8 @@
                 </div>
               </div>
             }
+
+-->
             <div>
               <div class="flex justify-content-between px-2">
                 <p class="field-label mb-1">Horario laboral</p>
@@ -733,8 +781,12 @@
               </div>
               <input pInputText class="w-full" type="text" id="institucion" formControlName="nombreInstitucion"
                      placeholder="Especifique institución" [maxlength]="200"/>
+<!-- E04.07: leyenda anterior. -->
+<!--
               <p class="leyenda-documento">Especifique el nombre de la Institución, si eres sustituto especifica el
                 OOAD de adscripción.</p>
+-->
+              <p class="leyenda-documento">Especifique el nombre de la Institución.</p>
             </div>
           </article>
         </form>
@@ -751,17 +803,19 @@
 
     <div class="flex flex-row justify-content-end gap-3">
       @if (!estatusPendienteDocumentacion) {
-        <p-button type="button" variant="outlined" label="Limpiar formulario" [disabled]="estatusPendienteDocumentacion"
+        <p-button type="button" variant="outlined" label="Limpiar formulario" [disabled]="bloqueoEdicionDocumentos"
                   (click)="limpiarSegundaSeccion()"/>
         <p-button type="button" label="Guardar" (click)="guardarDocumentacion()"
                   [disabled]="banderaCargarDocumentacion" styleClass="h-full"/>
         <p-button type="button" label="Finalizar" (click)="guardarDocumentacion(true)"
-                  [disabled]="banderaCargarDocumentacion" styleClass="h-full" onCloseOnNavigation/>
+                  [disabled]="banderaCargarDocumentacion || !documentacionAcademicaCompleta" styleClass="h-full" onCloseOnNavigation/>
       }
     </div>
 
   }
+  <!-- E04.02: oferta conservada; disponible en asignación, fuera del registro.
   @case (2) {
     <app-oferta-laboral></app-oferta-laboral>
   }
+  -->
 }

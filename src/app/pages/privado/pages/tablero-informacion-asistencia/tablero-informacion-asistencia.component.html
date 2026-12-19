@@ -59,10 +59,15 @@
             <span class="login-card-titulo me-2">{{ asistencia().asistenciaIntExt[0].total }}</span>
             <span class="nombre-medico text-gray-600">{{ asistencia().asistenciaIntExt[0].descripcion }}</span>
           </div>
+          <!-- Desglose medico anterior conservado.
           <span
             class="detalle-card-asistencia">Internos: {{ asistencia().asistenciaIntExt[0].conteoInterno }}</span>
           <span
             class="detalle-card-asistencia">Externos: {{ asistencia().asistenciaIntExt[0].conteoExterno }}</span>
+          -->
+          @for (perfil of asistencia().asistenciaIntExt[0].perfiles ?? []; track perfil.idPerfil) {
+            <span class="detalle-card-asistencia">{{perfil.descripcion}}: {{perfil.total}}</span>
+          }
         }
       </div>
     </div>
@@ -77,10 +82,15 @@
             <span class="login-card-titulo me-2">{{ asistencia().asistenciaIntExt[1].total }}</span>
             <span class="nombre-medico text-gray-600">{{ asistencia().asistenciaIntExt[1].descripcion }}</span>
           </div>
+          <!-- Desglose medico anterior conservado.
           <span
             class="detalle-card-asistencia">Internos: {{ asistencia().asistenciaIntExt[1].conteoInterno }}</span>
           <span
             class="detalle-card-asistencia">Externos: {{ asistencia().asistenciaIntExt[1].conteoExterno }}</span>
+          -->
+          @for (perfil of asistencia().asistenciaIntExt[1].perfiles ?? []; track perfil.idPerfil) {
+            <span class="detalle-card-asistencia">{{perfil.descripcion}}: {{perfil.total}}</span>
+          }
         }
       </div>
 
@@ -96,10 +106,15 @@
             <span class="login-card-titulo me-2">{{ asistencia().asistenciaIntExt[2].total }}</span>
             <span class="nombre-medico text-gray-600">{{ asistencia().asistenciaIntExt[2].descripcion }}</span>
           </div>
+          <!-- Desglose medico anterior conservado.
           <span
             class="detalle-card-asistencia">Internos: {{ asistencia().asistenciaIntExt[2].conteoInterno }}</span>
           <span
             class="detalle-card-asistencia">Externos: {{ asistencia().asistenciaIntExt[2].conteoExterno }}</span>
+          -->
+          @for (perfil of asistencia().asistenciaIntExt[2].perfiles ?? []; track perfil.idPerfil) {
+            <span class="detalle-card-asistencia">{{perfil.descripcion}}: {{perfil.total}}</span>
+          }
         }
       </div>
     </div>
@@ -114,10 +129,15 @@
             <span class="login-card-titulo me-2">{{ asistencia().asistenciaIntExt[3].total }}</span>
             <span class="nombre-medico text-gray-600">{{ asistencia().asistenciaIntExt[3].descripcion }}</span>
           </div>
+          <!-- Desglose medico anterior conservado.
           <span
             class="detalle-card-asistencia">Internos: {{ asistencia().asistenciaIntExt[3].conteoInterno }}</span>
           <span
             class="detalle-card-asistencia">Externos: {{ asistencia().asistenciaIntExt[3].conteoExterno }}</span>
+          -->
+          @for (perfil of asistencia().asistenciaIntExt[3].perfiles ?? []; track perfil.idPerfil) {
+            <span class="detalle-card-asistencia">{{perfil.descripcion}}: {{perfil.total}}</span>
+          }
         }
       </div>
     </div>
@@ -125,7 +145,7 @@
 
   @if (consultaPorCita()) {
     <p-card class="empty-border" [header]="'Asistencias con citas'">
-      <span class="header-tab-documentacion">Médicos aspirantes esperados por <strong>&ensp;día y turno</strong></span>
+      <span class="header-tab-documentacion">Aspirantes esperados por <strong>&ensp;día y turno</strong></span>
       <div class="flex gap-2 mt-3">
         @for (asistenciaCita of asistencia().diaTurnoAsistenciaCita; track asistenciaCita.desTurno) {
           <div [ngClass]="claseDiaTurno(asistenciaCita.desTurno)" class="border-round-xl p-3 w-full">
@@ -145,7 +165,7 @@
     </p-card>
 
     <p-card class="my-3 empty-border empty-card">
-      <span class="titulo-totales-calificacion text-color">Médicos aspirantes por <strong> hora y turno</strong></span>
+      <span class="titulo-totales-calificacion text-color">Aspirantes por <strong> hora y turno</strong></span>
       <div class="flex gap-3">
 
         @for (columna of asistenciaCitaPorHora(); track columna) {
@@ -171,7 +191,7 @@
   @if (consultaExtraordinaria()) {
 
     <p-card class="empty-border mt-2" [header]="'Asistencias extraordinarias'">
-      <span class="header-tab-documentacion">Médicos aspirantes esperados por <strong>&ensp;día y turno</strong></span>
+      <span class="header-tab-documentacion">Aspirantes esperados por <strong>&ensp;día y turno</strong></span>
       <div class="flex gap-2 mt-3">
 
         @for (asistenciaExtraordinaria of asistencia().diaTurnoAsistenciaExtraordinaria; track asistenciaExtraordinaria.desTurno) {
@@ -192,7 +212,7 @@
     </p-card>
 
     <p-card class="my-3 empty-border empty-card">
-      <span class="titulo-totales-calificacion text-color">Médicos aspirantes por <strong>hora y turno</strong></span>
+      <span class="titulo-totales-calificacion text-color">Aspirantes por <strong>hora y turno</strong></span>
       <div class="flex gap-3">
 
         @for (columna of asistenciaExtraordinariaPorHora(); track columna) {

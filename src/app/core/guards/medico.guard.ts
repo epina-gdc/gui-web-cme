@@ -28,12 +28,16 @@ const checkMedicalProfile = (): Observable<boolean | UrlTree> => {
       const modulos = authService.usuarioSesion?.modulos;
       const indMedico = authService.usuarioSesion?.indMedico;
 
-      if (!PERFILES_COMPLETOS.includes(idPerfil)) {
+      // E04.10: los perfiles de aspirante provienen de la configuración, no de IDs médicos fijos.
+      const esAspirante = indMedico === 1;
+      // if (!PERFILES_COMPLETOS.includes(idPerfil)) {
+      if (!PERFILES_COMPLETOS.includes(idPerfil) && !esAspirante) {
         return of(router.createUrlTree(['/privado/config-erronea']));
       }
 
       // perfiles que no pertenecen al modulo 1
-      if (!PERFILES_MODULO_1.includes(idPerfil)) {
+      // if (!PERFILES_MODULO_1.includes(idPerfil)) {
+      if (!PERFILES_MODULO_1.includes(idPerfil) && !esAspirante) {
         if (url !== '') {
           return of(router.createUrlTree([`/privado/${url}`]));
         }
