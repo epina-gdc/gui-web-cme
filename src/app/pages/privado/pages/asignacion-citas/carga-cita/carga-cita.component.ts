@@ -1,3 +1,4 @@
+import { AspirantesSinCitaComponent } from '../aspirantes-sin-cita/aspirantes-sin-cita.component';
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +18,7 @@ import { CitaLayoutService } from '@services/cita-layout.service';
 @Component({
   selector: 'app-carga-cita',
   standalone: true,
-  imports: [Card, CommonModule, ConfirmDialog, ReactiveFormsModule, Select, TableModule],
+  imports: [AspirantesSinCitaComponent, Card, CommonModule, ConfirmDialog, ReactiveFormsModule, Select, TableModule],
   templateUrl: './carga-cita.component.html',
   styleUrl: './carga-cita.component.scss',
   providers: [ConfirmationService],
@@ -49,17 +50,23 @@ export class CargaCitaComponent extends GeneralComponent implements OnInit, OnDe
     });
     this.form.controls.convocatoria.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(id => {
       this.resumen.set(null); this.archivoSeleccionado.set(null);
-      if (id) this.consultar(id);
+      // La consulta con aviso se dispara desde onChange del selector.
     });
   }
 
-  consultar(id = this.form.controls.convocatoria.value): void {
+  consultar(id = this.form.controls.convocatoria.value, mostrarAlertaBloqueo = false): void {
     if (!id) return;
     this.consultando.set(true);
     this.servicio.consultar(id).pipe(takeUntil(this.destroy$), finalize(() => {
       if (this.actual(id)) this.consultando.set(false);
     })).subscribe({
-      next: r => { if (this.actual(id) && r.exito) this.resumen.set(r.respuesta); },
+      next: r => {
+        if (!this.actual(id) || !r.exito) return;
+        this.resumen.set(r.respuesta);
+        if (mostrarAlertaBloqueo && r.respuesta.puedeCargar === false) {
+          this._alertServices.alerta('La convocatoria tiene citas enviadas. No se permite recargar layout');
+        }
+      },
       error: () => { if (this.actual(id)) { this.resumen.set(null); this._alertServices.error('No fue posible consultar la carga. Vuelve a intentarlo.'); } },
     });
   }

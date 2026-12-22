@@ -23,9 +23,10 @@ export const PERFILES_COMPLETOS = [...PERFILES_MODULO_1, 7, 8, 9, 10, 11, 12, 13
 
 export const PERFIL_ADMINISTRADOR: number = 1;
 
-// E04.03: orden de captura local; las posiciones no son IDs del catálogo Oracle.
+// Posiciones internas históricas de captura/caché, no IDs del catálogo Oracle.
+// La presentación coloca primero Tarjetón (posición 2), después INE (1) y BT09 (3).
 export const DOCUMENTOS_PERSONALES_ENFERMERIA = [
   'Identificación oficial (INE o Pasaporte)',
-  'Tarjetón de pago',
-  'BT09, nombramiento definitivo o último dictamen escalafonario'
+  'Comprobante de pago (Tarjetón)',
+  'Propuesta para la ocupación de plaza vacante (BT09), Nombramiento Definitivo para la ocupación a plaza vacante o último Dictamen escalafonario'
 ] as const;

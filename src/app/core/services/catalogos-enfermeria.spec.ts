@@ -23,7 +23,7 @@ describe('Contrato HTTP de catálogos de enfermería', () => {
   it('consulta documentos personales sin asumir IDs del ambiente', () => {
     service.getDocumentosPersonales().subscribe(r => expect(r.respuesta[0].idDocumentoObligatorio).toBe(82));
     http.expectOne(`${environment.api.apiCatalogos}/v1/catalogos/documentoobligatorio`).flush({exito: true,
-      respuesta: [{idDocumentoObligatorio: 82, desDocumentoObligatorio: 'Tarjetón de pago'}]});
+      respuesta: [{idDocumentoObligatorio: 82, desDocumentoObligatorio: 'Comprobante de pago (Tarjetón)'}]});
   });
 
   it('consulta los grupos conservando los IDs devueltos por backend', () => {

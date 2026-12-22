@@ -4,7 +4,7 @@
   <div class="grid">
     <div class="col-12 lg:col-4"><form [formGroup]="form"><div class="field">
       <label class="field-label" for="convocatoria-envio">Convocatoria</label>
-      <p-select id="convocatoria-envio" [options]="options" formControlName="convocatoria" optionLabel="label" optionValue="value" placeholder="Selecciona una convocatoria" class="w-full" />
+      <p-select id="convocatoria-envio" [options]="options" formControlName="convocatoria" (onChange)="consultar(true)" optionLabel="label" optionValue="value" placeholder="Selecciona una convocatoria" class="w-full" />
     </div></form></div>
     <div class="col-12"><label class="field-label text-lg font-semibold">Aspirantes</label>
       <div class="grid mt-1">
@@ -13,7 +13,9 @@
         </div></div></div>
       </div>
     </div>
+    <!-- Leyenda retirada; se conserva el aviso mediante AlertService al seleccionar convocatoria.
     @if (form.controls.convocatoria.value && !resumen()?.cargaVigente) { <p class="col-12" role="status">Primero carga un layout de citas válido para esta convocatoria.</p> }
+    -->
   </div>
 </p-card>
 <div class="mt-4">
@@ -146,10 +148,15 @@
 <li>El proceso es asíncrono; el porcentaje y los contadores se actualizan automáticamente.</li>
 <li>Los reintentos incluyen pendientes y fallidas; las aceptadas no se reenvían.</li>
 </ul></div></p-card></div>
+  <!-- Historial de intentos oculto por solicitud; código y datos conservados.
   <p-card header="Historial de intentos" class="mt-3">
-    <p-table [value]="resumen()?.intentos ?? []" [paginator]="true" [rows]="10">
+    Fuente anterior sin filtro: resumen()?.intentos ?? []. Historial completo conservado en la respuesta.
+    <p-table [value]="intentosVisibles()" [paginator]="true" [rows]="10">
       <ng-template #header><tr><th>Cita</th><th>Intento</th><th>Destinatario</th><th>Estado</th><th>Inicio</th><th>Fin</th><th>Resultado</th></tr></ng-template>
       <ng-template #body let-i><tr><td>{{ i.idCita }}</td><td>{{ i.numero }}</td><td>{{ i.destinatario }}</td><td>{{ i.estado }}</td><td>{{ i.inicio | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ i.fin | date:'dd/MM/yyyy HH:mm:ss' }}</td><td>{{ i.resultado }}</td></tr></ng-template>
-      <ng-template #emptymessage><tr><td colspan="7">Sin intentos de envío.</td></tr></ng-template>
+      <ng-template #emptymessage><tr><td colspan="7">Sin intentos fallidos, pendientes, en proceso o inciertos.</td></tr></ng-template>
     </p-table>
   </p-card>
+  -->
+
+<app-aspirantes-sin-cita [aspirantes]="resumen()?.aspirantesSinCita ?? []" />

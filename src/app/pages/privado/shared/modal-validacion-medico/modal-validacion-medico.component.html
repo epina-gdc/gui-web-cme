@@ -330,13 +330,13 @@
             </div>
             <div class="flex justify-content-between valores-modal">
               <p class="seccion-detalle-oferta-laboral">
-                <!-- E04.03: etiqueta anterior Identificación Oficial (INE) -->
-                {{ nombresDocumentosPersonales[0] }}
+                <!-- E04.03: etiqueta anterior Título Medicina General -->
+                {{ nombresDocumentosPersonales[1] }}
               </p>
-              @if (guid_obligatorio_1) {
+              @if (guid_obligatorio_2) {
                 <div
                   class="modal-prev-value cursor-pointer"
-                  (click)="mostrarDocumento(guid_obligatorio_1)"
+                  (click)="mostrarDocumento(guid_obligatorio_2)"
                 >
                   <span class="link">Archivo.pdf</span>
                 </div>
@@ -346,13 +346,13 @@
             </div>
             <div class="flex justify-content-between valores-modal">
               <p class="seccion-detalle-oferta-laboral">
-                <!-- E04.03: etiqueta anterior Título Medicina General -->
-                {{ nombresDocumentosPersonales[1] }}
+                <!-- E04.03: etiqueta anterior Identificación Oficial (INE) -->
+                {{ nombresDocumentosPersonales[0] }}
               </p>
-              @if (guid_obligatorio_2) {
+              @if (guid_obligatorio_1) {
                 <div
                   class="modal-prev-value cursor-pointer"
-                  (click)="mostrarDocumento(guid_obligatorio_2)"
+                  (click)="mostrarDocumento(guid_obligatorio_1)"
                 >
                   <span class="link">Archivo.pdf</span>
                 </div>

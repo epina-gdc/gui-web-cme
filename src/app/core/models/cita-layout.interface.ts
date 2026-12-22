@@ -32,6 +32,8 @@ export interface CitaLayout {
 
 export interface ResumenCargaCita {
   totalAspirantes: number;
+  totalProgramados: number;
+  aspirantesSinCita: { idParticipacion: number; matricula: string; nombre: string }[];
   ultimoEnvio?: { stpFechaInicio: string | null; stpFechaFin: string | null } | null;
   intentos?: IntentoCita[];
   ultimaCarga: ControlCargaCita | null;

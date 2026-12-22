@@ -20,7 +20,7 @@ import {SvgAnimationComponent} from '@components/svg-animation/svg-animation.com
 
 })
 export class AppComponent {
-  title: string = 'Convocatoria para Médicos Especialistas';
+  title: string = 'Plataforma para el registro de personal de enfermería especialista y jefaturas de piso';
 
   /* SE COMENTA TIMER */
   /* confirmationService = inject(ConfirmationService);

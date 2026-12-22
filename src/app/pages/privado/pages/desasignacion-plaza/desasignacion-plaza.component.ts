@@ -63,7 +63,7 @@ interface AspiranteDesasignacion {
   styleUrl: './desasignacion-plaza.component.scss'
 })
 export class DesasignacionPlazaComponent implements OnInit, OnDestroy {
-  private readonly MSG_SIN_ASIGNACION = 'La matrícula del médico aspirante no tiene una asignación. Por favor, verifica su información.';
+  private readonly MSG_SIN_ASIGNACION = 'La matrícula del aspirante no tiene una asignación. Por favor, verifica su información.';
   private readonly IND_PERFIL_INTERNO = 1;
 
   private readonly fb = inject(FormBuilder);

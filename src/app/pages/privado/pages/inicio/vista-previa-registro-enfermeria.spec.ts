@@ -1,3 +1,4 @@
+import {DOCUMENTOS_PERSONALES_ENFERMERIA} from '@utils/constants';
 import {TestBed} from '@angular/core/testing';
 import {FormBuilder} from '@angular/forms';
 import {signal} from '@angular/core';
@@ -82,11 +83,11 @@ describe('Contrato de vista previa académica de enfermería', () => {
 });
 
 describe('Plantilla real del modal de vista previa', () => {
-  function montar(academica: DocumentacionAcademicaVistaPrevia, perfil = 1) {
+  function montar(academica: DocumentacionAcademicaVistaPrevia, perfil = 1, documentosObligatorios: VistaPreviaRegistro['documentosObligatorios'] = []) {
     const cerrar = jasmine.createSpyObj<DynamicDialogRef>('DynamicDialogRef', ['close']);
     TestBed.configureTestingModule({imports: [ModalValidacionMedicoComponent], providers: [provideNoopAnimations(),
       {provide: DynamicDialogConfig, useValue: {data: {datosGenerales: {...generales, indPerfilInterno: perfil},
-        datosEmpleo: empleo, documentosObligatorios: [], documentacionAcademica: academica} as VistaPreviaRegistro}},
+        datosEmpleo: empleo, documentosObligatorios, documentacionAcademica: academica} as VistaPreviaRegistro}},
       {provide: DynamicDialogRef, useValue: cerrar}, {provide: DocumentoService, useValue: {}},
       {provide: UserService, useValue: {userData$: of(null)}}]});
     const fixture = TestBed.createComponent(ModalValidacionMedicoComponent); fixture.detectChanges();
@@ -127,6 +128,22 @@ describe('Plantilla real del modal de vista previa', () => {
     fixture.componentInstance.datosGenerales = {...generales,
       datosPersonales: {...generales.datosPersonales, cveMatricula: ''}};
     expect(fixture.componentInstance.matricula).toBe('-');
+  });
+
+  it('presenta Tarjetón antes de INE sin intercambiar los GUID guardados ni su caché histórica', () => {
+    const documentos = DOCUMENTOS_PERSONALES_ENFERMERIA.map((descripcion, i) => ({
+      tipoDocumentoObligatorio: {idDocumentoObligatorio: [1, 4, 5][i], desDocumentoObligatorio: descripcion},
+      documento: {refGuid: ['PDF-INE', 'PDF-TARJETON', 'PDF-BT09'][i]}
+    }));
+    const {fixture} = montar(registro().generarVistaPreviaAcademica(), 1, documentos);
+    const contenido = fixture.nativeElement.textContent as string;
+    expect(contenido.indexOf('Comprobante de pago (Tarjetón)')).toBeLessThan(contenido.indexOf('Identificación oficial'));
+    expect(fixture.componentInstance.guid_obligatorio_1).toBe('PDF-INE');
+    expect(fixture.componentInstance.guid_obligatorio_2).toBe('PDF-TARJETON');
+    expect(fixture.componentInstance.guid_obligatorio_3).toBe('PDF-BT09');
+    const mostrar = spyOn(fixture.componentInstance, 'mostrarDocumento');
+    (fixture.nativeElement.querySelector('.link') as HTMLElement).click();
+    expect(mostrar).toHaveBeenCalledOnceWith('PDF-TARJETON');
   });
 
 });

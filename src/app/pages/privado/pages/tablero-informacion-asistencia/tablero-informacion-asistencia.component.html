@@ -159,7 +159,7 @@
       <div class="flex justify-content-end align-items-center mt-3">
         <span
           class="header-tab-documentacion">Total de asistencias del día {{ fechaSeleccionada() | date:'dd/MM/yyyy' }}
-          : <strong>&ensp;{{ totalAsistenciaCitas() }}&ensp;</strong> médicos aspirantes.</span>
+          : <strong>&ensp;{{ totalAsistenciaCitas() }}&ensp;</strong> aspirantes.</span>
         <i class="cme-total-aspirantes ms-2" style="font-size:3rem; color: #55BBD1"></i>
       </div>
     </p-card>
@@ -177,7 +177,7 @@
                   <span>Horario <strong>{{ data.hora }}</strong></span>
                 </div>
                 <div class="flex ps-3 py-3">
-                  <span class="indicador-fecha text-color">{{ data.conteo }} Médicos</span>
+                  <span class="indicador-fecha text-color">{{ data.conteo }} Aspirantes</span>
                 </div>
               </div>
             }
@@ -206,7 +206,7 @@
       </div>
       <div class="flex justify-content-end align-items-center mt-3">
         <span class="header-tab-documentacion">Total de asistencias del día {{ this.fechaSeleccionada() | date:'dd/MM/yyyy' }}
-          :&ensp;<strong>{{ totalAsistenciaExtraordinaria() }}</strong>&ensp;médicos aspirantes.</span>
+          :&ensp;<strong>{{ totalAsistenciaExtraordinaria() }}</strong>&ensp;aspirantes.</span>
         <i class="cme-total-aspirantes ms-2" style="font-size:3rem; color: #55BBD1"></i>
       </div>
     </p-card>
@@ -224,7 +224,7 @@
                   <span>Horario <strong>{{ data.hora }}</strong></span>
                 </div>
                 <div class="flex ps-3 py-3">
-                  <span class="indicador-fecha text-color">{{ data.conteo }} Médicos</span>
+                  <span class="indicador-fecha text-color">{{ data.conteo }} Aspirantes</span>
                 </div>
               </div>
             }

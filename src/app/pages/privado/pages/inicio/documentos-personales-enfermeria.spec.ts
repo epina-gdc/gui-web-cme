@@ -52,7 +52,7 @@ describe('Documentos personales de enfermería', () => {
     component.idDocumentoTitulo = 501;
     const documentos = component.generarDocumentosObligatorios();
     expect(documentos.map(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio)).toEqual([71, 82, 93]);
-    expect(documentos[1].tipoDocumentoObligatorio.desDocumentoObligatorio).toBe('Tarjetón de pago');
+    expect(documentos[1].tipoDocumentoObligatorio.desDocumentoObligatorio).toBe('Comprobante de pago (Tarjetón)');
     expect(documentos[1].idDocumentoObligatorio).toBe(501);
     expect(documentos[0].idDocumentoObligatorio).toBeUndefined();
     expect(documentos.map(d => d.documento.refGuid)).toEqual(['guid-1', 'guid-2', 'guid-3']);
@@ -94,4 +94,16 @@ describe('Documentos personales de enfermería', () => {
     expect([modal.guid_obligatorio_1, modal.guid_obligatorio_2, modal.guid_obligatorio_3])
       .toEqual(['guid-1', 'guid-2', 'guid-3']);
   });
+  it('conserva INE y Tarjetón existentes en su posición histórica al cambiar nombres y orden visual', () => {
+    component.documentosPersonales = DOCUMENTOS_PERSONALES_ENFERMERIA.map((descripcion, i) =>
+      ({idDocumentoObligatorio: [1, 4, 5][i], desDocumentoObligatorio: descripcion}));
+    localStorage.setItem(almacenamiento.DOC_STORAGE_KEY, JSON.stringify({
+      obligatorios: {'1': 'INE-PREVIA', '2': 'TARJETON-PREVIO', '3': 'BT09-PREVIO'}, especialidades: [], constancias: {}
+    }));
+    const solicitud = component.generarDocumentosObligatorios();
+    expect(solicitud.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 4)?.documento.refGuid).toBe('TARJETON-PREVIO');
+    expect(solicitud.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 1)?.documento.refGuid).toBe('INE-PREVIA');
+    expect(solicitud.find(d => d.tipoDocumentoObligatorio.idDocumentoObligatorio === 5)?.documento.refGuid).toBe('BT09-PREVIO');
+  });
+
 });

@@ -1,7 +1,7 @@
 export class Mensajes {
 
 
-  public MSJ_TITULO_CONVOCATORIA: string = "Convocatoria para Médicos Especialistas";
+  public MSJ_TITULO_CONVOCATORIA: string = "Plataforma para el registro de personal de enfermería especialista y jefaturas de piso";
   public MSJ_SUBTITULO_CONVOCATORIA: string = "Reclutamiento IMSS 2026";
   public MSG002: string = "El correo contiene caracteres no permitidos.";
   public MSG003: string = "Correo electrónico no válido, por favor verifícalo.";
@@ -32,13 +32,13 @@ export class Mensajes {
   public MSG044: string = 'No hay plazas disponibles.';
   public MSG047: string = 'Se realizó la asignación de sustitución 08.';
   public MSG048: string = '¿Estás seguro de realizar un cambio de rama?';
-  public MSG049: string = 'El médico aspirante cuenta con un cambio de rama.';
+  public MSG049: string = 'El aspirante cuenta con un cambio de rama.';
   public MSG050: string = 'Se realizó con éxito el rechazo de oferta.';
-  public MSG051: string = 'El médico aspirante cuenta con un rechazo de oferta.';
+  public MSG051: string = 'El aspirante cuenta con un rechazo de oferta.';
   public MSG052: string = 'Se realizó con éxito el cambio de rama.';
-  public MSG056: string = 'El médico aspirante no cumple con los requisitos.';
-  public MSG057a: string = 'El médico aspirante ya cuenta con una asignación.';
-  public MSG057: string = 'El médico aspirante ya cuenta con una asignación de sustitución.';
+  public MSG056: string = 'El aspirante no cumple con los requisitos.';
+  public MSG057a: string = 'El aspirante ya cuenta con una asignación.';
+  public MSG057: string = 'El aspirante ya cuenta con una asignación de sustitución.';
   public MSG062: string = 'Tu contraseña ha sido actualizada correctamente, te hemos enviado un correo con los detalles del cambio de contraseña. Por seguridad, no compartas tu contraseña con nadie.';
   public MSG063: string = 'El enlace ha expirado o no es válido. Por favor, solicita un nuevo cambio de contraseña';
 

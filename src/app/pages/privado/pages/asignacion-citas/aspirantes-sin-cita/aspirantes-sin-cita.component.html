@@ -1,0 +1,14 @@
+@if (aspirantes.length > 0) {
+  <p-card header="Aspirantes sin cita programada" class="block mt-4">
+    <p role="status">Hay {{ aspirantes.length }} aspirantes con registro finalizado y verificación favorable sin cita. Completa la programación antes de enviar.</p>
+    <!-- Botón anterior: <p-button label="Descargar aspirantes sin cita (.txt)" icon="cme-download" [text]="true" (click)="descargar()" /> -->
+    <button type="button" class="btn-descargar-errores" (click)="descargar()">
+      <i class="cme-download" aria-hidden="true"></i>
+      <span>Descargar aspirantes sin cita (.txt)</span>
+    </button>
+    <p-table [value]="aspirantes" [paginator]="true" [rows]="10">
+      <ng-template #header><tr><th>Matrícula</th><th>Nombre</th></tr></ng-template>
+      <ng-template #body let-a><tr><td>{{ a.matricula }}</td><td>{{ a.nombre }}</td></tr></ng-template>
+    </p-table>
+  </p-card>
+}

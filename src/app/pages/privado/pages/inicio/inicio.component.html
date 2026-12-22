@@ -1,6 +1,6 @@
 <div class="flex justify-content-start align-items-center gap-3">
-  <h3 class="titulo-seccion">Registro
-    de {{ this.tipoMedico() }}</h3>
+  <!-- Encabezado anterior: Registro de {{ this.tipoMedico() }} -->
+  <h3 class="titulo-seccion">Registro de datos</h3>
 </div>
 <p-card class="mx-2 my-4 no-padding-empty-border">
   <header-medico-interno></header-medico-interno>
@@ -407,17 +407,7 @@
   @case (1) {
     <p-card class="mx-2 empty-border" [header]="'Documentos personales'">
       <article class="flex flex-row flex-wrap">
-        <div class="lg:col-3 col-12">
-          <div class="flex justify-content-between mb-1">
-            <p class="field-label">{{ nombresDocumentosPersonales[0] }}</p>
-            <p class="label-obligatorio">Obligatorio</p>
-          </div>
-          <upload-document (fileSelected)="procesarArchivoObligatorio($event, 1)" [existingFile]="archivoINE"
-                           (fileRemoved)="eliminarArchivoObligatorio(1)"
-                           (fileDownload)="obtenerGuidDocumento($event, 'obligatorio', 1)"
-                           [disabled]="bloqueoEdicionDocumentos || documentosPersonales.length !== 3" idArchivo="INE"/>
-        </div>
-        <div class="lg:col-3 col-12">
+        <div class="lg:col-4 col-12">
           <div class="flex justify-content-between mb-1">
             <!-- E04.03: etiqueta anterior Título de Medicina General. -->
             <p class="field-label">{{ nombresDocumentosPersonales[1] }}</p>
@@ -428,7 +418,17 @@
                            (fileDownload)="obtenerGuidDocumento($event, 'obligatorio', 2)"
                            [disabled]="bloqueoEdicionDocumentos || documentosPersonales.length !== 3" idArchivo="titulo"/>
         </div>
-        <div class="lg:col-3 col-12">
+        <div class="lg:col-4 col-12">
+          <div class="flex justify-content-between mb-1">
+            <p class="field-label">{{ nombresDocumentosPersonales[0] }}</p>
+            <p class="label-obligatorio">Obligatorio</p>
+          </div>
+          <upload-document (fileSelected)="procesarArchivoObligatorio($event, 1)" [existingFile]="archivoINE"
+                           (fileRemoved)="eliminarArchivoObligatorio(1)"
+                           (fileDownload)="obtenerGuidDocumento($event, 'obligatorio', 1)"
+                           [disabled]="bloqueoEdicionDocumentos || documentosPersonales.length !== 3" idArchivo="INE"/>
+        </div>
+        <div class="lg:col-4 col-12">
           <div class="flex justify-content-between mb-1">
             <!-- E04.03: etiqueta anterior Cédula Profesional de Medicina General. -->
             <p class="field-label">{{ nombresDocumentosPersonales[2] }}</p>
@@ -450,7 +450,7 @@
       </div>
       <form [formGroup]="formDocumentosEspecialidad">
         <article class="flex flex-row flex-wrap">
-          <div class="lg:col-3 col-12">
+          <div class="lg:col-2 col-12">
             <div class="flex justify-content-between mb-1">
               <label class="field-label" for="grupoAcademico">Grupo académico</label>
               <p class="label-obligatorio">Obligatorio</p>
@@ -477,8 +477,23 @@
             <p-select [options]="lstTiposDocumentos" optionLabel="label" optionValue="value"
                       placeholder="Selecciona una opción" formControlName="documento" class="w-full"/>
           </div>
+          <div class="lg:col-2 col-12">
+            <div class="flex justify-content-between mb-1">
+              <p class="field-label">Carga de documento</p>
+              <p class="label-obligatorio">Obligatorio</p>
+            </div>
+            <upload-document idArchivo="especialidad" (fileSelected)="procesarArchivoEspecializacion($event)"
+                             [disabled]="bloqueoEdicionDocumentos"/>
+          </div>
+          <div class="lg:col-2 col-12 flex justify-content-start align-items-end pb-3">
+            @if (!estatusPendienteDocumentacion) {
+              <p-button label="Agregar" icon="cme-plus" iconPos="right"
+                        [disabled]="formDocumentosEspecialidad.invalid || !documentoEspecialidad || bloqueoEdicionDocumentos"
+                        [text]="true" (click)="subirDocumentoyObtenerGuid()"/>
+            }
+          </div>
           @if (mostrarInstitucionEgreso) {
-            <div class="lg:col-3 col-12">
+            <div class="lg:col-6 col-12">
               <div class="flex justify-content-between mb-1">
                 <p class="field-label">Institución educativa de egreso</p>
                 <p class="label-obligatorio">Obligatorio</p>
@@ -493,21 +508,6 @@
               }
             </div>
           }
-          <div class="lg:col-3 col-12">
-            <div class="flex justify-content-between mb-1">
-              <p class="field-label">Carga de documento</p>
-              <p class="label-obligatorio">Obligatorio</p>
-            </div>
-            <upload-document idArchivo="especialidad" (fileSelected)="procesarArchivoEspecializacion($event)"
-                             [disabled]="bloqueoEdicionDocumentos"/>
-          </div>
-          <div class="lg:col-3 col-12 flex justify-content-start align-items-center">
-            @if (!estatusPendienteDocumentacion) {
-              <p-button label="Agregar" icon="cme-plus" iconPos="right"
-                        [disabled]="formDocumentosEspecialidad.invalid || !documentoEspecialidad || bloqueoEdicionDocumentos"
-                        [text]="true" (click)="subirDocumentoyObtenerGuid()"/>
-            }
-          </div>
         </article>
       </form>
 
@@ -517,6 +517,7 @@
           @if (nombreGrupoAcademico === 'Postécnico') {
             <p class="info-em-texto">El certificado o constancia de calificaciones y el diploma de la especialidad deben integrarse en un solo PDF para el primer requisito.</p>
           }
+          <!-- Tabla adicional retirada de la presentación; requisitos y validaciones conservados.
           <p-table [value]="requisitosAcademicos">
             <ng-template pTemplate="header">
               <tr><th scope="col">Tipo de documento obligatorio</th><th scope="col">Estado</th></tr>
@@ -528,6 +529,7 @@
               </tr>
             </ng-template>
           </p-table>
+          -->
         </article>
       }
 
@@ -549,7 +551,7 @@
                     <ng-template pTemplate="header">
                       <tr>
                         <th class="label-th" scope="col">Tipo Documento</th>
-                        <th class="label-th" scope="col">Especialidad Médica</th>
+                        <th class="label-th" scope="col">Especialidad</th>
                         @if (mostrarColumnaInstitucionEgreso(registro.documentos)) {
                           <th class="label-th" scope="col">Institución educativa de egreso</th>
                         }

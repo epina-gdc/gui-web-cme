@@ -41,9 +41,9 @@ import { finalize } from 'rxjs';
 })
 export class AsistenciaExtraordinariaComponent extends GeneralComponent {
 
-    private readonly MSG073: string = "El médico aspirante no cuenta con un registro previo.";
-    private readonly MSG074: string = "El médico aspirante no cuenta con una cita.";
-    private readonly MSG075: string = "El médico aspirante no cuenta con cita. \n ¿Desea registrar su asistencia?.";
+    private readonly MSG073: string = "El aspirante no cuenta con un registro previo.";
+    private readonly MSG074: string = "El aspirante no cuenta con una cita.";
+    private readonly MSG075: string = "El aspirante no cuenta con cita. \n ¿Desea registrar su asistencia?.";
     private readonly MSG076: string = "Se realizo con éxito el registro de la asistencia.";
     private readonly MSG077: string = "¿Está seguro de que desea eliminar esta asistencia?.";
     private readonly MSG0X1: string = "Ya cuentas con un registro de asistencia.";
