@@ -17,7 +17,8 @@ describe('Registro de enfermería sin oferta ni zona de interés', () => {
     component.fb = new FormBuilder();
     component.formRegistro = component.fb.group({dato: ['capturado']});
     component.steps = [{label: 'Información personal', active: false},
-      {label: 'Documentos de escolaridad', active: false}];
+      {label: 'Documentos de escolaridad', active: false},
+      {label: 'Preguntas frecuentes', active: false}];
     component.indice = signal(0);
     component.zonasInteres = signal([]);
     component.blnFotoGuardada = true;
@@ -48,11 +49,49 @@ describe('Registro de enfermería sin oferta ni zona de interés', () => {
     expect(alertas.alerta).toHaveBeenCalledTimes(2);
   });
 
-  it('rechaza el paso anterior de oferta incluso con verificación favorable', () => {
+  it('mantiene la alerta del registro inicial cuando hay campos incompletos', () => {
+    component.formRegistro.setErrors({incompleto: true});
+    component.cambioDeSeccion(1);
+    expect(component.indice()).toBe(0);
+    expect(alertas.alerta).toHaveBeenCalledTimes(1);
+  });
+
+  for (const estado of ['finalizado', 'correccion']) {
+    it('permite consultar documentación desde preguntas con expediente ' + estado + ' sin esperar la fotografía', () => {
+      component.indice.set(2);
+      component.estatusPendienteDocumentacion = estado === 'finalizado';
+      component.estatusRevisionDocumentacion = estado === 'correccion';
+      component.blnFotoGuardada = false;
+      component.datosGenerales = undefined!;
+      component.formRegistro.disable();
+      component.cambioDeSeccion(1);
+      expect(component.indice()).toBe(1);
+      expect(component.formRegistro.disabled).toBeTrue();
+      expect(component.bloqueoEdicionDocumentos).toBe(estado === 'finalizado');
+      expect(component.estadoOfertaService.actualizarTab).toHaveBeenCalledWith(1);
+      expect(alertas.alerta).not.toHaveBeenCalled();
+      expect(convocatoria.guardarDatosGenerales).not.toHaveBeenCalled();
+      expect(convocatoria.terminarRegistro).not.toHaveBeenCalled();
+    });
+  }
+
+  it('rechaza índices fuera del flujo incluso con verificación favorable', () => {
     component.estatusValidacionCompletada = true;
-    for (const indice of [2, 3, -1, '1', 0.5]) component.cambioDeSeccion(indice);
+    for (const indice of [3, 4, -1, '1', 0.5]) component.cambioDeSeccion(indice);
     expect(component.indice()).toBe(0);
     expect(component.estadoOfertaService.actualizarTab).not.toHaveBeenCalled();
+  });
+
+  it('permite consultar preguntas sin fotografía ni registro completo o favorable', () => {
+    component.blnFotoGuardada = false;
+    component.formRegistro.setErrors({incompleto: true});
+    component.datosGenerales = undefined!;
+    component.estatusValidacionCompletada = false;
+    component.cambioDeSeccion(2);
+    expect(component.indice()).toBe(2);
+    expect(alertas.alerta).not.toHaveBeenCalled();
+    expect(convocatoria.guardarDatosGenerales).not.toHaveBeenCalled();
+    expect(convocatoria.terminarRegistro).not.toHaveBeenCalled();
   });
 
   it('envía datos generales sin preferencias heredadas y avanza sólo a documentos', fakeAsync(() => {
@@ -78,7 +117,7 @@ describe('Registro de enfermería sin oferta ni zona de interés', () => {
     expect(component.indice()).toBe(1);
   });
 
-  it('permanece en documentación al finalizar correctamente', () => {
+  it('abre preguntas frecuentes al finalizar correctamente y conserva el cierre', () => {
     component.indice.set(1);
     component.especialidadesPorEliminar = [];
     component.constanciasPorEliminar = [];
@@ -87,7 +126,8 @@ describe('Registro de enfermería sin oferta ni zona de interés', () => {
     spyOn(component, 'recargarInfo');
     convocatoria.terminarRegistro.and.returnValue(of({exito: true}));
     component.finalizarRegistro({} as Parameters<InicioComponent['finalizarRegistro']>[0]);
-    expect(component.indice()).toBe(1);
+    expect(component.indice()).toBe(2);
+    expect(component.estadoOfertaService.actualizarTab).toHaveBeenCalledWith(2);
     expect(component.estatusPendienteDocumentacion).toBeTrue();
     expect(component.desactivarForms).toHaveBeenCalled();
   });

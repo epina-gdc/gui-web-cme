@@ -7,10 +7,10 @@ export interface ConfigEnvironment {
     apiConvocatoria: string;
     apiDocumentos: string;
     apiAsignacionMesa: string;
-    apiCalificaciones: string;
+// Enfermería: destino fuera del despliegue.     apiCalificaciones: string;
     apiAsistencia: string;
     apiAsignacionPlaza: string;
-    apiSindical: string;
+// Enfermería: destino fuera del despliegue.     apiSindical: string;
     apiAdmonPlazas: string;
     apiAsignacionReporte: string;
   }

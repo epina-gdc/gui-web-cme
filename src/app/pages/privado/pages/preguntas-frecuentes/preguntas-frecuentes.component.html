@@ -1,0 +1,53 @@
+<div class="grid mt-4">
+  <!-- La oferta y los favoritos permanecen conservados en OfertaLaboralComponent, sin reactivarlos. -->
+  <div class="col-12 md:col-fixed preguntas-frecuentes-menu">
+    <p-card class="empty-border" styleClass="min-h-full">
+      <div class="flex flex-column">
+        <p class="seccion-menu-titulo mb-2">Preguntas frecuentes</p>
+        <ul class="m-0 p-0 list-none p-1 flex flex-column gap-2 w-full">
+          <li class="p-2 bg-blue-oferta-laboral text-white border-round" aria-current="page">
+            <div class="flex p-2 gap-3">
+              <div class="flex justify-content-center align-items-center">
+                <i class="cme-quest" style="font-size: 1.8rem" aria-hidden="true"></i>
+              </div>
+              <div class="flex flex-column gap-1 flex-1">
+                <p class="menu-titulo">Preguntas frecuentes</p>
+                <p class="menu-descripcion">Respuestas a las preguntas del proceso</p>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </p-card>
+  </div>
+  <div class="col-12 md:col flex flex-column gap-4">
+    <p-card class="empty-border">
+      <div class="flex flex-wrap flex-row">
+        <div class="col-12">
+          <p-card class="bg-blue-oferta-laboral empty-border" styleClass="text-white shadow-4">
+            <div class="flex flex-column align-items-center gap-3 m-2">
+              <p class="ayuda-titulo">Centro de ayuda</p>
+              <p class="ayuda-descripcion">Encuentre respuestas a las preguntas más comunes sobre el proceso de
+                postulación</p>
+            </div>
+          </p-card>
+        </div>
+        @for (pregunta of preguntas_frecuentes(); let idx = $index; track $index) {
+        <div class="col-12 lg:col-6">
+          <p-card class="empty-border" styleClass="min-h-full shadow-4">
+            <div class="flex flex-column gap-3 m-2">
+              <p class="ayuda-pregunta">{{ pregunta.desPregunta }}</p>
+              <p class="ayuda-respuesta">{{ pregunta.desRespuesta }}</p>
+            </div>
+          </p-card>
+        </div>
+        }
+      </div>
+    </p-card>
+    @if (cargando()) {
+      <p role="status">Cargando preguntas frecuentes...</p>
+    } @else if (!preguntas_frecuentes().length) {
+      <p role="status">No hay preguntas frecuentes disponibles.</p>
+    }
+  </div>
+</div>

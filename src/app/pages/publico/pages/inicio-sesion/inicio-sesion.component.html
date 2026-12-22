@@ -36,12 +36,13 @@
           <div class="form-icon">
             <label class="field-label" for="password">Contraseña</label>
             <div class="contenedor-password">
+              <!-- Antes: (keypress)="ingresoPass = true"; input también muestra validaciones al pegar. -->
               <input #input
                      pInputText
                      class="w-full"
                      type="password"
                      id="password"
-                     (keypress)="ingresoPass = true"
+                     (input)="ingresoPass = true"
                      appBloquearCaracterPassword
                      placeholder="Ingresa contraseña"
                      formControlName="password"

@@ -30,7 +30,7 @@ describe('Limpiar Guardar Finalizar y cierre del registro de enfermería', () =>
       idDocumentoObligatorio: 201+i, desDocumentoObligatorio: descripcion}));
     componente.userData = {idUsuario: 91} as SesionUser;
     componente.especialidadesPorEliminar = []; componente.constanciasPorEliminar = [];
-    componente.indice = signal(1); componente.steps = [{label: 'Datos'}, {label: 'Documentos'}] as typeof componente.steps;
+    componente.indice = signal(1); componente.steps = [{label: 'Datos'}, {label: 'Documentos'}, {label: 'Preguntas frecuentes'}] as typeof componente.steps;
     componente.estadoOfertaService = jasmine.createSpyObj('EstadoOfertaService', ['actualizarTab']);
     spyOn<any>(componente, 'esPerfilExterno').and.returnValue(false);
     convocatoria = jasmine.createSpyObj('ConvocatoriaService', ['guardarDatosDocumentosEscolares', 'terminarRegistro', 'getDatosDocumentosEscolares']);
@@ -126,6 +126,51 @@ describe('Limpiar Guardar Finalizar y cierre del registro de enfermería', () =>
     componente.actualizarEstadoRegistro(estado(2));
     expect(componente.bloqueoEdicionDocumentos).toBeFalse(); expect(componente.formDocumentosEspecialidad.enabled).toBeTrue();
     expect(componente.formRegistro.disabled).toBeTrue();
+  });
+  for (const id of [1, 3, 4]) {
+    it('abre automáticamente preguntas al recuperar el expediente finalizado con estado ' + id, () => {
+      componente.indice.set(0);
+      convocatoria.getDatosDocumentosEscolares.and.returnValue(of({exito: true, respuesta: estado(id)}));
+      componente.obtenerDatosDocumentosEscolaridad();
+      expect(componente.indice()).toBe(2);
+      expect(componente.estadoOfertaService.actualizarTab).toHaveBeenCalledWith(2);
+      expect(componente.bloqueoEdicionDocumentos).toBeTrue();
+      expect(componente.formRegistro.disabled).toBeTrue();
+      expect(componente.formDocumentosEspecialidad.disabled).toBeTrue();
+      expect(convocatoria.terminarRegistro).not.toHaveBeenCalled();
+    });
+  }
+  it('regresa de preguntas a documentación cuando se solicitan correcciones', () => {
+    componente.actualizarEstadoRegistro(estado(3));
+    expect(componente.indice()).toBe(2);
+    componente.actualizarEstadoRegistro(estado(2));
+    expect(componente.indice()).toBe(1);
+    expect(componente.estadoOfertaService.actualizarTab).toHaveBeenCalledWith(1);
+    expect(componente.formDocumentosEspecialidad.enabled).toBeTrue();
+    expect(componente.formDatosEmpleo.enabled).toBeTrue();
+    expect(componente.formRegistro.disabled).toBeTrue();
+  });
+  it('no redirige automáticamente un registro que todavía no ha finalizado', () => {
+    componente.indice.set(0);
+    componente.actualizarEstadoRegistro({} as RespuestaConsultaDocumentos);
+    expect(componente.indice()).toBe(0);
+    expect(componente.bloqueoEdicionDocumentos).toBeFalse();
+    expect(componente.estadoOfertaService.actualizarTab).not.toHaveBeenCalled();
+  });
+  it('guardar un borrador conserva documentación y no abre preguntas', () => {
+    spyOn(componente, 'recargarInfo');
+    convocatoria.guardarDatosDocumentosEscolares.and.returnValue(of({exito: true}));
+    componente.guardarSegundaSeccion({} as SolicitudGuardarDocumentacion);
+    expect(componente.indice()).toBe(1);
+    expect(componente.estadoOfertaService.actualizarTab).not.toHaveBeenCalled();
+    expect(convocatoria.terminarRegistro).not.toHaveBeenCalled();
+  });
+  it('si la finalización falla no abre preguntas ni cierra la edición', () => {
+    convocatoria.terminarRegistro.and.returnValue(of({exito: false, mensaje: 'No finalizado'}));
+    componente.finalizarRegistro({} as SolicitudGuardarDocumentacion);
+    expect(componente.indice()).toBe(1);
+    expect(componente.bloqueoEdicionDocumentos).toBeFalse();
+    expect(componente.estadoOfertaService.actualizarTab).not.toHaveBeenCalled();
   });
   it('una consulta anterior no vuelve editable un registro que la respuesta nueva cerró', () => {
     const vieja = new Subject<any>(), nueva = new Subject<any>();

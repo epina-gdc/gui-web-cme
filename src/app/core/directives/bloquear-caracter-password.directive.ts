@@ -20,7 +20,9 @@ export class BloquearCaracterPasswordDirective {
   @HostListener('paste', ['$event'])
   onPaste(event: ClipboardEvent) {
     const pastedText = event.clipboardData?.getData('text') || '';
-    if (!PATRON_CARACTERES_ASCII.test(pastedText) || pastedText == '') {
+    // El patrón valida un carácter; comprobar el texto completo rechazaba cualquier contraseña pegada.
+    // if (!PATRON_CARACTERES_ASCII.test(pastedText) || pastedText == '') {
+    if (pastedText === '' || Array.from(pastedText).some(caracter => !PATRON_CARACTERES_ASCII.test(caracter))) {
       event.preventDefault();
     }
   }

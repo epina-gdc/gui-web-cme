@@ -1,3 +1,4 @@
+import {PreguntasFrecuentesComponent} from '@privado/preguntas-frecuentes/preguntas-frecuentes.component';
 import {Component, inject, QueryList, signal, ViewChildren, WritableSignal} from '@angular/core';
 import {Card} from 'primeng/card';
 import {StepsComponent} from '@components/steps/steps.component';
@@ -120,6 +121,7 @@ dayjs.extend(customParseFormat);
     OnlyNumbersDirective,
     EmailAllowCaractersDirective,
     // OfertaLaboralComponent, // E04.02: implementación conservada.
+    PreguntasFrecuentesComponent,
     AlphanumericDirective,
     OnCloseOnNavigationDirective,
   ],
@@ -158,6 +160,7 @@ export class InicioComponent extends GeneralComponent {
     {label: 'Información personal', active: false},
     {label: 'Documentación académica', active: false},
     // {label: 'Oferta laboral', active: false}, // E04.02
+    {label: 'Preguntas frecuentes', active: false},
   ];
 
   datosDocumento!: DatosDocumentoResponse;
@@ -1922,7 +1925,10 @@ export class InicioComponent extends GeneralComponent {
           this.documentosLocalStorageService.limpiar();
           this.desactivarForms();
           this.recargarInfo();
-          this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
+          // Navegación anterior: this.indice.update((value: number) => Math.min(value + 1, this.steps.length - 1));
+          // Comportamiento previo sin navegación automática a la ayuda: this.indice.set(1);
+          this.indice.set(2);
+          this.estadoOfertaService.actualizarTab(this.indice());
           return;
         }
         this._alertServices.error(data.mensaje)
@@ -2442,7 +2448,14 @@ export class InicioComponent extends GeneralComponent {
         this.actualizarHorarioJornadaState(this.formDatosEmpleo);
       }
     }
-    if (this.estatusValidacionCompletada) {
+    // Antes se mantenía documentación para los estados Pendiente y Cumple.
+    // if (this.estatusValidacionCompletada) { this.indice.set(1); }
+    if (this.estatusPendienteDocumentacion) {
+      // El registro ya finalizó, incluso si aún está pendiente de verificar o no cumple.
+      this.indice.set(2);
+      this.estadoOfertaService.actualizarTab(this.indice());
+    } else if (this.estatusRevisionDocumentacion) {
+      // Las correcciones requieren regresar a documentación, sin reabrir datos personales.
       this.indice.set(1);
       this.estadoOfertaService.actualizarTab(this.indice());
     }
@@ -2688,12 +2701,15 @@ export class InicioComponent extends GeneralComponent {
   }
 
   cambioDeSeccion($event: any) {
-    // E04.02: sólo información personal y documentación; rechazar índices fuera del flujo.
+    // Preguntas frecuentes es informativa: no exige completar o guardar documentos.
+    // Se mantienen las validaciones para pasar a documentación y el rechazo de índices fuera del flujo.
     // Condición anterior: if ($event === 2 && !this.estatusValidacionCompletada) {
     if (!Number.isInteger($event) || $event < 0 || $event >= this.steps.length) {
       return;
     }
-    if ($event === 1) {
+    // La consulta de un expediente cerrado o en corrección no repite los requisitos de captura inicial.
+    // if ($event === 1) {
+    if ($event === 1 && !this.estatusPendienteDocumentacion && !this.estatusRevisionDocumentacion) {
       /* validar que el primer formulario este completo */
       if (this.formRegistro.invalid) {
         this._alertServices.alerta("Recuerde completar los datos del formulario y guardar antes de pasar a la siguiente sección.");

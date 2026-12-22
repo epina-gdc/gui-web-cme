@@ -10,10 +10,10 @@ export const environment: ConfigEnvironment = {
     apiConvocatoria: 'http://localhost:18105/mscme-convocatoria/api',
     apiDocumentos: 'http://localhost:18106/mscme-documentos/api',
     apiAsignacionMesa: 'http://localhost:18109/mscme-asignacion',
-    apiCalificaciones: 'http://localhost:18112/mscme-calificaciones/api',
+// Enfermería: destino fuera del despliegue.     apiCalificaciones: 'http://localhost:18112/mscme-calificaciones/api',
     apiAsistencia: 'http://localhost:18110/mscme-asistencia/api',
     apiAsignacionPlaza: 'http://localhost:18109/mscme-asignacion',
-    apiSindical: 'http://localhost:18113/mscme-sindical/',
+// Enfermería: destino fuera del despliegue.     apiSindical: 'http://localhost:18113/mscme-sindical/',
     apiAdmonPlazas: 'http://localhost:18111/mscme-admon-plazas',
     apiAsignacionReporte: 'http://localhost:18109/mscme-asignacion',
   }

@@ -1,0 +1,9 @@
+.preguntas-frecuentes-menu {
+  width: 260px;
+}
+
+@media screen and (max-width: 767px) {
+  .preguntas-frecuentes-menu {
+    width: 100%;
+  }
+}

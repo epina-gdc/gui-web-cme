@@ -108,13 +108,16 @@ export class RegistroMedicoService {
   }
 
   getDatosByCurp(datos: any): Observable<any> {
-    return this.http.post<any>(`${this.serverEndPointURRegistro}/validacion/medico-externo`, datos, { headers: this.header }).pipe(
-      catchError(this.handleError),
-      map((response: any) => {
-        return response;
-      })
-    );
-  }
+        // Enfermería: implementación histórica omitida, conservada sin transporte ni operación.
+//     return this.http.post<any>(`${this.serverEndPointURRegistro}/validacion/medico-externo`, datos, { headers: this.header }).pipe(
+//       catchError(this.handleError),
+//       map((response: any) => {
+//         return response;
+//       })
+//     );
+//
+        return throwError(() => new Error("La validación por CURP no está disponible en enfermería; utiliza matrícula."));
+    }
 
 
   private handleError(error: HttpErrorResponse) {
