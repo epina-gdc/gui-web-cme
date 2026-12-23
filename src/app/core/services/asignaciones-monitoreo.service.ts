@@ -1,6 +1,6 @@
 /**
  * Servicio para monitorear asignaciones en tiempo real
- * Consume: GET /mscme-asignacion/v1/plaza/totalAsignacionesPorTipo
+ * Consume: GET /mscme-enf-asignacion/v1/plaza/totalAsignacionesPorTipo
  */
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';

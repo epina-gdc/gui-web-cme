@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "gui-web-cme": {
+    "guicme-enf-web": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -17,7 +17,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/gui-web-cme",
+            "outputPath": "dist/guicme-enf-web",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -70,10 +70,10 @@
           "builder": "@angular-devkit/build-angular:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "gui-web-cme:build:production"
+              "buildTarget": "guicme-enf-web:build:production"
             },
             "development": {
-              "buildTarget": "gui-web-cme:build:development"
+              "buildTarget": "guicme-enf-web:build:development"
             }
           },
           "defaultConfiguration": "development"

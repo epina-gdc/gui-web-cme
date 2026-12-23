@@ -22,7 +22,7 @@ RUN ls -R /app/dist/
 FROM nginx:1.25
 
 # Ajusta la ruta según la salida real
-COPY --from=build /app/dist/gui-web-cme/browser/ /usr/share/nginx/html
+COPY --from=build /app/dist/guicme-enf-web/browser/ /usr/share/nginx/html
 
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

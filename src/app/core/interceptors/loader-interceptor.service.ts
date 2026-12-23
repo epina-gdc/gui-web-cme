@@ -13,8 +13,8 @@ export class LoadingInterceptor implements HttpInterceptor {
   private readonly excludeService: Array<string> = [
     '/v1/refreshToken',
     // Excluir polling de asignaciones para evitar mostrar el spinner en cada poll
-    '/mscme-asignacion/v1/plaza',
-    '/mscme-asignacion/v1/plaza/totalAsignacionesPorTipo'
+    '/mscme-enf-asignacion/v1/plaza',
+    '/mscme-enf-asignacion/v1/plaza/totalAsignacionesPorTipo'
   ];
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
